@@ -14,3 +14,5 @@ README.html
 /.quarto/
 **/*.quarto_ipynb
 *_files/
+
+Rplots.pdf

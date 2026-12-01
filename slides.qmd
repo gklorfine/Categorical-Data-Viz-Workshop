@@ -6,6 +6,8 @@ date-format: long
 execute:
     echo: TRUE
     include: TRUE
+crossref:
+    sec-prefix: slide  # @sec- refs point at a slide (beamer numbers them by frame), not a "Section"
 format:
    beamer:
       toc: false  # the Agenda slide is written by hand below so it can hold the logo
@@ -33,6 +35,8 @@ header-includes:
    # Centre a block (e.g. R output) on the slide at its natural width:
    # wrap it in raw-LaTeX \begin{centerout} ... \end{centerout}
    - \usepackage{varwidth}
+   # Cell shading in tables (the code-styled column on the Formula Notation slide)
+   - \usepackage{colortbl}
    - \usepackage{tikz}
    # Table of contents (sections only) with a custom gap between entries; beamer's default is 1.5em.
    # Usage: \compacttoc{0.7em}
@@ -54,6 +58,20 @@ header-includes:
 library(gt)
 library(ggplot2)
 library(ggmosaic2)
+library(vcdExtra)
+
+# Any gt table a chunk returns (including vcdExtra::color_table() output) prints
+# to LaTeX through this. gt always writes a stretched tabular*, which knocks cell
+# shading out of line with the columns, so swap in a plain tabular (natural
+# width) and drop the vertical rule after the row-label column.
+registerS3method("knit_print", "gt_tbl", function(x, ...) {
+  tex <- gt::as_latex(x)
+  tex[] <- sub("\\begin{tabular*}{\\linewidth}{@{\\extracolsep{\\fill}}",
+               "\\begin{tabular}{", tex, fixed = TRUE)
+  tex[] <- sub("\\begin{tabular}{l|", "\\begin{tabular}{l", tex, fixed = TRUE)
+  tex[] <- sub("\\end{tabular*}", "\\end{tabular}", tex, fixed = TRUE)
+  tex
+}, envir = asNamespace("knitr"))
 ```
 
 ## Agenda
@@ -756,7 +774,7 @@ ggplot(hec, aes(x = product(Eye, Hair), weight = Freq)) +
 :::
 ::::
 
-## Constructing a Spine Plot with `ggmosaic2`
+## Constructing a Spine Plot with `ggmosaic2` {#sec-product}
 
 ```{r}
 #| label: spine-product2
@@ -1012,11 +1030,116 @@ ggplot(hec, aes(x = product(Eye, Hair),
 ggplot(hec, aes(x = product(Eye, Hair),
                 weight = Freq, fill = Eye)) +
    geom_mosaic() +
-   geom_mosaic_text(display_values = "observed",
-                    format_digits = 0) + #<<< LOOK here!
+   geom_mosaic_text(display_values = "observed", format_digits = 0) +
    scale_fill_discrete(palette = our_colours) +
    theme_mosaic(rot_labels = 30, base_size = 9) +
    theme(legend.position = "none")
+```
+:::
+::::
+
+
+## Faceting
+
+```{=latex}
+\smallcode
+```
+
+```{r}
+#| label: spine-facet
+#| eval: false
+                   
+ggplot(hec, aes(x = product(Eye, Hair),
+                weight = Freq, fill = Eye)) +
+   geom_mosaic() +
+   geom_mosaic_text(display_values = "observed", format_digits = 0) +
+   scale_fill_discrete(palette = our_colours) +
+   theme_mosaic(rot_labels = 30, base_size = 9) +
+   theme(legend.position = "none") +
+   facet_mosaic_grid(. ~ Sex) #<<< LOOK here!
+```
+
+:::: {.columns align=center}
+::: {.column width="40%"}
+
+\vspace{2.75em}
+
+- Now that we have a complete plot, we can display one for each `Sex`
+- These are **conditional** spine plots (or mosaics)
+
+:::
+::: {.column width="60%"}
+```{r}
+#| label: spine-facet-plot
+#| echo: false
+#| fig-width: 3.8
+#| fig-height: 2.3
+#| out-width: 100%
+                   
+ggplot(hec, aes(x = product(Eye, Hair),
+                weight = Freq, fill = Eye)) +
+   geom_mosaic() +
+   geom_mosaic_text(display_values = "observed", format_digits = 0) +
+   scale_fill_discrete(palette = our_colours) +
+   theme_mosaic(rot_labels = 30, base_size = 9) +
+   theme(legend.position = "none",
+         plot.margin = margin(5.5, 5.5, 5.5, 18)) + # match next slide's plot
+   facet_mosaic_grid(. ~ Sex) #<<< LOOK here!
+```
+:::
+::::
+
+
+## Faceting
+
+```{=latex}
+\smallcode
+```
+
+```{r}
+#| label: spine-facet2
+#| eval: false
+                   
+ggplot(hec, aes(x = product(Eye, Hair),
+                weight = Freq, fill = Eye)) +
+   geom_mosaic() +
+   geom_mosaic_text(display_values = "observed", format_digits = 0) +
+   scale_fill_discrete(palette = our_colours) +
+   theme_mosaic(rot_labels = 30, base_size = 9) +
+   theme(legend.position = "none") +
+   facet_mosaic_grid(. ~ Sex) #<<< LOOK here!
+```
+
+:::: {.columns align=center}
+::: {.column width="40%"}
+
+\vspace{2.75em}
+
+- Stratifying displays in this manner is referred to as **faceting**
+- Accomplished via formula notation in `ggmosaic2::facet_mosaic_grid()`
+
+:::
+::: {.column width="60%"}
+```{r}
+#| label: spine-facet-plot2
+#| echo: false
+#| fig-width: 3.8
+#| fig-height: 2.3
+#| out-width: 100%
+#| dev-args: !expr list(bg = "transparent")
+
+# Transparent background (device + plot.background) so the long
+# `ggmosaic2::facet_mosaic_grid` bullet can run under the figure and stay visible
+ggplot(hec, aes(x = product(Eye, Hair),
+                weight = Freq, fill = Eye)) +
+   geom_mosaic() +
+   geom_mosaic_text(display_values = "observed", format_digits = 0) +
+   scale_fill_discrete(palette = our_colours) +
+   theme_mosaic(rot_labels = 30, base_size = 9) +
+   theme(legend.position = "none",
+         plot.background = element_blank(),
+         plot.margin = margin(5.5, 5.5, 5.5, 18)) +
+   facet_mosaic_grid(. ~ Sex)
 ```
 :::
 ::::
@@ -1029,7 +1152,709 @@ ggplot(hec, aes(x = product(Eye, Hair),
 
 # Residual Based Shading
 
+For a simple example, let's return to the `HairEyeColor` data summed over `Sex` (i.e., only considering the `Hair` and `Eye` colour variables)
+
+```{r}
+#| label: HEC-table-2way
+#| echo: false
+
+# Hair x Eye counts (summed over Sex) with row/column totals
+hec_2way <- margin.table(HairEyeColor, c("Hair", "Eye")) |>
+  addmargins() |>
+  as.data.frame.matrix() |>
+  tibble::rownames_to_column("Hair")
+hec_2way[hec_2way == "Sum"] <- "Total"
+names(hec_2way)[names(hec_2way) == "Sum"] <- "Total"
+
+eye_cols <- dimnames(HairEyeColor)$Eye
+
+tbl_2way <- gt(hec_2way, rowname_col = "Hair") |>
+  tab_spanner("Eye", columns = all_of(eye_cols)) |>
+  tab_stubhead(label = "Hair") |>
+  # Same palette as the first HairEyeColor table; shade the counts only, not the totals
+  data_color(columns = all_of(eye_cols), rows = Hair != "Total",
+             palette = c("white", "#7FA7AB"),
+             domain = c(0, max(margin.table(HairEyeColor, 1:2)))) |>
+  tab_style(style = cell_text(weight = "bold"),
+            locations = list(cells_column_spanners(), cells_stubhead())) |>
+  # Totals (values and "Total" labels) in italics on a light green fill,
+  # matching vcdExtra::color_table()
+  tab_style(style = list(cell_fill(color = "#D1FFBD"), cell_text(style = "italic")),
+            locations = list(cells_body(columns = Total),
+                             cells_body(rows = Hair == "Total"),
+                             cells_stub(rows = Hair == "Total"),
+                             cells_column_labels(columns = Total))) |>
+  tab_options(table.font.size = px(15))
+
+# Same tabular* -> tabular swap as the first table (keeps shading in line with columns)
+tex <- as_latex(tbl_2way)
+tex[] <- sub("\\begin{tabular*}{\\linewidth}{@{\\extracolsep{\\fill}}l|",
+             "\\begin{tabular}{l", tex, fixed = TRUE)
+tex[] <- sub("\\end{tabular*}", "\\end{tabular}", tex, fixed = TRUE)
+tex
+```
+
+From this table, we can tell which categories are *popular* but not necessarily how the variables *relate to one another*. For the latter, we can use residuals from expected counts (e.g., from a $\chi^2$ test for independence).
+
+## Observed vs. Expected
+
+Let's obtain the Pearson residuals from a model of independence. To do this, we start by obtaining expected counts, $E_{ij}$, with rows indexed by $i$ and columns by $j$.
+
+$$
+\begin{aligned}
+E_{ij} &= N \cdot \Pr(\mathrm{row} \cap \mathrm{col}) \\
+       &= N \cdot \Pr(\mathrm{row}) \cdot \Pr(\mathrm{col}) \quad \text{(under independence)} \\
+  &\approx \frac{\text{row total} \times \text{column total}}{N}
+\end{aligned}
+$$
+
+```{r}
+#| label: HEC-obs-exp-setup
+#| echo: false
+
+# Small Hair x Eye gt table (no marginal totals), returned as plain-tabular LaTeX.
+# No count shading, so the numbers are the focus.
+# stub = FALSE drops the Hair row labels (the tables sit side by side with
+# rows lined up, so only the first one needs them).
+# title = NULL gives no title; font_px sets the table's font size;
+# colsep is the gap between columns (tight by default, for side-by-side tables).
+hec_tbl <- function(mat, title = NULL, decimals = 0, force_sign = FALSE, stub = TRUE,
+                    font_px = 10, colsep = "2pt") {
+  df <- as.data.frame.matrix(mat) |>
+    tibble::rownames_to_column("Hair")
+
+  tbl <- if (stub) {
+    gt(df, rowname_col = "Hair") |>
+      tab_stubhead(label = "Hair") |>
+      tab_style(style = cell_text(weight = "bold"), locations = cells_stubhead())
+  } else {
+    gt(df[eye_cols])
+  }
+  if (!is.null(title)) tbl <- tab_header(tbl, title = title)
+  tbl <- tbl |>
+    tab_spanner("Eye", columns = all_of(eye_cols)) |>
+    fmt_number(columns = all_of(eye_cols), decimals = decimals, force_sign = force_sign) |>
+    tab_style(style = cell_text(weight = "bold"), locations = cells_column_spanners()) |>
+    tab_options(table.font.size = px(font_px), heading.title.font.size = px(font_px + 2))
+
+  tex <- as_latex(tbl)
+  # Tighter column gaps so three tables fit side by side
+  tex[] <- sub("\\\\begin\\{table\\}(\\[t\\])?",
+               paste0("\\\\begin{table}\\1\\\\centering\\\\setlength{\\\\tabcolsep}{", colsep, "}"),
+               tex)
+  # Plain tabular (as elsewhere)
+  tex[] <- sub("\\begin{tabular*}{\\linewidth}{@{\\extracolsep{\\fill}}",
+               "\\begin{tabular}{", tex, fixed = TRUE)
+  tex[] <- sub("\\begin{tabular}{l|", "\\begin{tabular}{l", tex, fixed = TRUE)
+  tex[] <- sub("\\end{tabular*}", "\\end{tabular}", tex, fixed = TRUE)
+  # Typeset signs as math + and - so they match (gt writes a hyphen for minus)
+  tex[] <- gsub("(^|[& \n])([+-])(?=[0-9])", "\\1$\\2$", tex, perl = TRUE)
+  # Allow $...$ math in titles: gt escapes $ _ { }, so undo that
+  # (the table body is all numbers, so nothing else is affected)
+  for (ch in c("$", "_", "{", "}")) tex[] <- gsub(paste0("\\", ch), ch, tex, fixed = TRUE)
+  tex
+}
+
+hec_obs <- margin.table(HairEyeColor, c("Hair", "Eye"))
+# Expected under independence: row total x column total / N
+hec_exp <- outer(rowSums(hec_obs), colSums(hec_obs)) / sum(hec_obs)
+names(dimnames(hec_exp)) <- names(dimnames(hec_obs))
+hec_diff <- hec_obs - hec_exp
+```
+
+:::: {.columns align=top}
+::: {.column width="36%"}
+```{r}
+#| label: HEC-obs
+#| echo: false
+hec_tbl(hec_obs, "Observed ($O$)")
+```
+:::
+::: {.column width="32%"}
+```{r}
+#| label: HEC-exp
+#| echo: false
+hec_tbl(hec_exp, "Expected ($E$)", decimals = 1, stub = FALSE)
+```
+:::
+::: {.column width="32%"}
+```{r}
+#| label: HEC-diff
+#| echo: false
+hec_tbl(hec_diff, "Raw Difference ($O - E$)", decimals = 1, force_sign = TRUE, stub = FALSE)
+```
+:::
+::::
+
+## Pearson Residuals
+
+To standardize each $O_{ij} - E_{ij}$ difference into a Pearson residual ($r_{ij}$), the following formula is used for each cell:
+
+$$
+r_{ij} = \frac{O_{ij} - E_{ij}}{\sqrt{E_{ij}}}
+$$
+
+```{r}
+#| label: HEC-resid
+#| echo: false
+
+# Pearson residuals: (O - E) / sqrt(E)
+hec_resid <- hec_diff / sqrt(hec_exp)
+
+# Put gt tables on one centred line with a fixed gap (beamer columns leave a
+# gap that depends on column widths). Each table becomes a top-aligned varwidth
+# box holding its title and tabular. `above` adds space before the tables.
+side_by_side <- function(..., gap = "1.5em", above = "0pt") {
+  boxes <- vapply(list(...), function(tex) {
+    tex <- sub("\\\\begin\\{table\\}(\\[t\\])?\\\\centering", "\\\\begin{varwidth}[t]{\\\\linewidth}\\\\centering", tex)
+    tex <- sub("\\caption*{", "{", tex, fixed = TRUE)
+    tex <- sub("\\begin{tabular}", "\\par\\vspace{4pt}\\begin{tabular}", tex, fixed = TRUE)
+    sub("\\end{table}", "\\end{varwidth}", tex, fixed = TRUE)
+  }, character(1))
+  knitr::asis_output(paste0("\\vspace{", above, "}\n\\begin{center}\n",
+                            paste(boxes, collapse = paste0("\\hspace{", gap, "}\n")),
+                            "\\end{center}\n"))
+}
+
+side_by_side(
+  hec_tbl(hec_diff, "Raw Difference ($O - E$)", decimals = 1, force_sign = TRUE,
+          font_px = 11, colsep = "4pt"),
+  hec_tbl(hec_resid, "Pearson Residuals ($r$)", decimals = 2, force_sign = TRUE,
+          stub = FALSE, font_px = 11, colsep = "4pt"),
+  above = "6pt"  # same gap below the equation as above it
+)
+```
+
+## Pearson Residuals
+
+```{r}
+#| label: HEC-resid2
+#| echo: false
+# Same formatting as the previous slide's tables
+side_by_side(
+  hec_tbl(hec_resid, "Pearson Residuals ($r$)", decimals = 2, force_sign = TRUE,
+          font_px = 11, colsep = "4pt")
+)
+```
+
+Pearson residuals can be treated roughly like $z$-scores, e.g., a Pearson residual of $+2$ would roughly correspond to being $+2$ standard deviations away, meaning the result is relatively unexpected under the null hypothesis.
+
+## Residual-Based Shading
+
+```{r}
+#| label: finally-colortab
+#| echo: FALSE
+
+marg_hec <- margin.table(HairEyeColor, margin = c("Hair", "Eye"))
+
+# color_table() prints its chi-squared message with cat(); capture it so it
+# stays off the slide
+invisible(capture.output(
+  colortab <- color_table(marg_hec, values = "residual", shade = "pearson")
+))
+
+colortab |>
+    gt::tab_stubhead(label = "Hair") |>
+    # Bold only the variable names (Hair, Eye); color_table() bolds the row
+    # level labels itself, so set those back to normal weight
+    gt::tab_style(style = gt::cell_text(weight = "bold"),
+                  locations = list(gt::cells_column_spanners(), gt::cells_stubhead())) |>
+    gt::tab_style(style = gt::cell_text(weight = "normal"),
+                  locations = gt::cells_stub())
+```
+
+Finally, we can apply heatmap shading to this table of residuals, with:
+
+- **Shading intensity** corresponding to **magnitude** (i.e., residuals with larger absolute values receive more intense shading), and
+- **Colour** corresponding to **direction** (i.e., \textcolor[HTML]{B30000}{negative residuals are shaded red} and \textcolor[HTML]{000080}{positive residuals are shaded blue})
+
+## Residual-Based Shading
+
+```{r}
+#| label: finally-colortab-obs
+#| echo: FALSE
+
+# color_table() prints its chi-squared message with cat(); capture it so it
+# stays off the slide
+invisible(capture.output(
+  colortab <- color_table(marg_hec, shade = "pearson")
+))
+
+colortab |>
+    gt::tab_stubhead(label = "Hair") |>
+    # Bold only the variable names (Hair, Eye); color_table() bolds the row
+    # level labels itself, so set those back to normal weight
+    gt::tab_style(style = gt::cell_text(weight = "bold"),
+                  locations = list(gt::cells_column_spanners(), gt::cells_stubhead())) |>
+    gt::tab_style(style = gt::cell_text(weight = "normal"),
+                  locations = gt::cells_stub()) |>
+    # Shade the Total column header to match the rest of the totals
+    gt::tab_style(style = gt::cell_fill(color = "#D1FFBD"),
+                  locations = gt::cells_column_labels(columns = "Total"))
+```
+
+Now instead of having residuals displayed in the cells, lets bring back the observed counts (and marginal totals), while retaining the shading.
+
+"The observed number of blond-hair/blue-eyed respondents is far greater than would be expected if there was no relationship between hair colour and eye colour."
+
+## Residual-Based Shading
+
+```{r}
+#| label: finally-colortab-obs2
+#| echo: FALSE
+
+# color_table() prints its chi-squared message with cat(); capture it so it
+# stays off the slide
+invisible(capture.output(
+  colortab <- color_table(marg_hec, shade = "pearson")
+))
+
+colortab |>
+    gt::tab_stubhead(label = "Hair") |>
+    # Bold only the variable names (Hair, Eye); color_table() bolds the row
+    # level labels itself, so set those back to normal weight
+    gt::tab_style(style = gt::cell_text(weight = "bold"),
+                  locations = list(gt::cells_column_spanners(), gt::cells_stubhead())) |>
+    gt::tab_style(style = gt::cell_text(weight = "normal"),
+                  locations = gt::cells_stub()) |>
+    # Shade the Total column header to match the rest of the totals
+    gt::tab_style(style = gt::cell_fill(color = "#D1FFBD"),
+                  locations = gt::cells_column_labels(columns = "Total"))
+```
+
+Who knew the interpretation for the blond-hair/brown-eye cell was so different from the brown-hair/blue-eye cell? Not people using other shading schemes!
+
+The same goes for the blond-hair/brown-eye and black-hair/green-eye cells. In both cases, the counts are similar, but the same cannot be said for their corresponding Pearson residuals from a model of independence.
+
+## `vcdExtra::color_table()`
+
+Briefly, Michael Friendly has an R function, `vcdExtra::color_table()` to create these tables with residual-based shading.
+
+To illustrate the function, let's first sum over (i.e., ignore) `Sex`, like we have been in recent slides, saving the collapsed table to `marg_hec`:
+
+```{r}
+#| label: sum-sex
+
+(marg_hec <- margin.table(HairEyeColor, margin = c("Hair", "Eye")))
+```
+
+## `vcdExtra::color_table()`
+
+With our data in **table form** (required), let's use the `color_table()` function:
+
+```{r}
+#| label: color-tab
+#| eval: false
+
+library(vcdExtra)
+
+color_table(marg_hec)
+```
+
+```{r}
+#| label: color-tab-img
+#| echo: false
+#| out-width: 50%
+#| fig-align: center
+
+# Show the output as it looks in RStudio's Viewer: save the HTML table as a PNG
+# (gtsave() uses webshot2/Chrome) and include that, leaving out the chi-squared
+# message color_table() prints. Made only if missing; delete it to regenerate.
+ct_png <- "images/colortab-Rstudio.png"
+if (!file.exists(ct_png)) {
+  invisible(capture.output(ct <- color_table(marg_hec)))
+  invisible(capture.output(gt::gtsave(ct, ct_png, zoom = 3, expand = 5)))
+}
+knitr::include_graphics(ct_png)
+```
+
+## Back to Spines
+
+```{=latex}
+\smallcode
+```
+
+```{r}
+#| label: back-spine
+#| eval: false
+                   
+ggplot(hec, aes(x = product(Eye, Hair), weight = Freq)) +
+   geom_mosaic() +
+   geom_mosaic_text(display_values = "observed", format_digits = 0) +
+   theme_mosaic(rot_labels = 30, base_size = 9)
+```
+
+:::: {.columns align=center}
+::: {.column width="47%"}
+
+- Now that we know about residual-based shading, let's take a more informed trip back to Sephora
+- There are two things we will need, and having one without the other either produces an error or silently (i.e., without warning) fails
+
+:::
+::: {.column width="53%"}
+```{r}
+#| label: back-spine-plot
+#| echo: false
+#| fig-width: 2.8
+#| fig-height: 2.8
+#| out-width: 95%
+                   
+ggplot(hec, aes(x = product(Eye, Hair), weight = Freq)) +
+   geom_mosaic() +
+   geom_mosaic_text(display_values = "observed", format_digits = 0) +
+   theme_mosaic(rot_labels = 30, base_size = 9)
+```
+:::
+::::
+
+## Shading a Spine Plot (or Mosaic Display)
+
+```{r}
+#| label: expected-spine
+#| eval: false
+                   
+ggplot(hec, aes(x = product(Eye, Hair), weight = Freq)) +
+   geom_mosaic(expected = "independence") + #<<< LOOK here
+   geom_mosaic_text(
+      expected = "independence" #<<< LOOK here
+      display_values = "observed", 
+      format_digits = 0
+   ) +
+   theme_mosaic(rot_labels = 30, base_size = 9)
+```
+
+1. In every `geom_mosaic()` layer (including `geom_mosaic_text()`), supply the `expected` argument with the model of choice (e.g., `"independence"`).
+
+- I felt this was messy so I developed an equivalent way to do this (next slide)
+
+## `ggmosaic2::mosaic_settings()`
+
+```{r}
+#| label: expected-spine-before
+#| eval: false
+                   
+ggplot(hec, aes(x = product(Eye, Hair), weight = Freq)) +
+   geom_mosaic(expected = "independence") + #<<< LOOK here
+   geom_mosaic_text(
+      expected = "independence", #<<< LOOK here
+      display_values = "observed", 
+      format_digits = 0
+   ) +
+   theme_mosaic(rot_labels = 30, base_size = 9)
+```
+
+```{=latex}
+\centerline{\textbf{EQUIVALENT}}
+```
+
+```{r}
+#| label: expected-spine-after
+#| eval: false
+                   
+ggplot(hec, aes(x = product(Eye, Hair), weight = Freq)) +
+   mosaic_settings(expected = "independence") + #<<< LOOK here
+   geom_mosaic() + #<<< LOOK here
+   geom_mosaic_text( #<<< LOOK here
+      display_values = "observed", 
+      format_digits = 0
+   ) +
+   theme_mosaic(rot_labels = 30, base_size = 9)
+```
+
+## Shading a Spine Plot (or Mosaic Display)
+
+```{=latex}
+\smallcode
+```
+
+```{r}
+#| label: resid-spine
+#| eval: false
+                   
+ggplot(hec, aes(x = product(Eye, Hair), weight = Freq)) +
+   mosaic_settings(expected = "independence") +
+   geom_mosaic() +
+   geom_mosaic_text(display_values = "observed", format_digits = 0) +
+   scale_fill_residual() + #<<< LOOK here
+   theme_mosaic(rot_labels = 30, base_size = 9)
+```
+
+:::: {.columns align=center}
+::: {.column width="47%"}
+
+2. We then need to use `scale_fill_residual()` from `ggmosaic2` to apply residual-based shading to our plot.
+
+- *Et voila!*
+
+:::
+::: {.column width="53%"}
+```{r}
+#| label: resid-spine-plot
+#| echo: false
+#| fig-width: 2.8
+#| fig-height: 2.8
+#| out-width: 95%
+                   
+ggplot(hec, aes(x = product(Eye, Hair), weight = Freq)) +
+   mosaic_settings(expected = "independence") +
+   geom_mosaic() +
+   geom_mosaic_text(display_values = "observed", format_digits = 0) +
+   scale_fill_residual() + #<<< LOOK here
+   theme_mosaic(rot_labels = 30, base_size = 9)
+```
+:::
+::::
+
+## Shading a Spine Plot (or Mosaic Display)
+
+```{=latex}
+\smallcode
+```
+
+```{r}
+#| label: resid-spine2
+#| eval: false
+                   
+ggplot(hec, aes(x = product(Eye, Hair), weight = Freq)) +
+   mosaic_settings(expected = "independence") +
+   geom_mosaic() +
+   geom_mosaic_text(display_values = "observed", format_digits = 0) +
+   scale_fill_residual(limits = c(-4, 4)) + #<<< LOOK here
+   theme_mosaic(rot_labels = 30, base_size = 9)
+```
+
+:::: {.columns align=center}
+::: {.column width="47%"}
+
+- By default, cells are shaded according to the largest $|r_{ij}|$
+- Other packages for creating mosaics set shading bounds at $r_{ij} = \pm 4$
+- We can do this via the `limits` argument in `scale_fill_residual()`
+
+:::
+::: {.column width="53%"}
+```{r}
+#| label: resid-spine-plot2
+#| echo: false
+#| fig-width: 2.8
+#| fig-height: 2.8
+#| out-width: 95%
+                   
+ggplot(hec, aes(x = product(Eye, Hair), weight = Freq)) +
+   mosaic_settings(expected = "independence") +
+   geom_mosaic() +
+   geom_mosaic_text(display_values = "observed", format_digits = 0) +
+   scale_fill_residual(limits = c(-4, 4)) + #<<< LOOK here
+   theme_mosaic(rot_labels = 30, base_size = 9)
+```
+:::
+::::
+
+## Visualizing Independence
+
+One point before moving on: when $O = E$ (that is, when the variables are independent), the splits in the spine plot (or mosaic) line up and all $r_{ij} = 0$, so there is no shading (with scale limits $\pm 4$):
+
+:::: {.columns align=center}
+::: {.column width="40%"}
+```{r}
+#| label: indep-exp-table
+#| echo: false
+hec_tbl(hec_exp, "Expected ($E$)", decimals = 1, font_px = 10, colsep = "3pt")
+```
+:::
+::: {.column width="60%"}
+```{r}
+#| label: indep-exp-spine
+#| echo: false
+#| fig-width: 3.6
+#| fig-height: 3
+#| out-width: 100%
+
+# Same plot as the previous slide, but built from the expected counts, so
+# every residual is 0 (all cells unshaded) and the splits line up
+hec_exp_df <- as.data.frame(as.table(hec_exp), responseName = "Freq")
+
+ggplot(hec_exp_df, aes(x = product(Eye, Hair), weight = Freq)) +
+   mosaic_settings(expected = "independence") +
+   geom_mosaic() +
+   geom_mosaic_text(display_values = "observed", format_digits = 1,
+                    size = 2.4) + # slightly smaller so decimals fit narrow cells
+   scale_fill_residual(limits = c(-4, 4)) +
+   theme_mosaic(rot_labels = 30, base_size = 9)
+```
+:::
+::::
+
 # Mosaic Displays
+
+## Mosaic Displays
+
+```{=latex}
+\footnotesize
+```
+
+A spine plot is just a mosaic display with two dimensions. The same code and interpretation apply to mosaics, just with one or more additional variables.
+
+On the left is the spine plot we have constructed. On the right is a mosaic made by splitting each tile vertically by `Sex`, representing the number of males and females within each category.
+
+```{r}
+#| label: hec-spine-mos
+#| echo: false
+#| include: false
+
+# The two plots are saved as images and pinned to the bottom corners of the
+# slide (tikz below), so they can use the free space below the text: the
+# mosaic's Sex labels sit beside the short last line of text. Backgrounds are
+# transparent so that line stays visible.
+# Panels are a fixed size (both square); the mosaic gets the larger one.
+# 1.72in is the tallest the mosaic can be without reaching the text.
+spine_in <- 1.3
+mos_in <- 1.72
+
+hec_spine <- ggplot(hec, aes(x = product(Eye, Hair), weight = Freq)) +
+   mosaic_settings(expected = "independence") +
+   geom_mosaic(offset = 0.02) +
+   geom_mosaic_text(display_values = "observed", format_digits = 0,
+                    size = 2.2, offset = 0.02) +
+   scale_fill_residual(limits = c(-4, 4)) +
+   theme_mosaic(rot_labels = 30, base_size = 6) +
+   # No legend here: it's the same scale as the mosaic's, shown on the right
+   theme(legend.position = "none")
+
+hec_mos <- ggplot(hec, aes(x = product(Sex, Eye, Hair), weight = Freq)) +
+   mosaic_settings(expected = "independence") +
+   geom_mosaic(offset = 0.015) +
+   geom_mosaic_text(display_values = "observed", format_digits = 0,
+                    size = 2.2, offset = 0.02) +
+   scale_fill_residual(limits = c(-4, 4)) +
+   theme_mosaic(rot_labels = 30, base_size = 6) +
+   # Tilt the Male/Female labels more so they don't run into each other
+   theme(axis.text.x.top = element_text(angle = 60),
+         legend.key.width = unit(9, "pt"), legend.box.spacing = unit(4, "pt"))
+
+# Fix the panel size, then save at exactly the size of the plot, so the two
+# images' bottom edges (and so their panels' bottom edges) line up on the slide.
+# extra_w: room for the legend's -4.0/-4.2 labels, which hang past ggplot's
+# idea of the legend's width.
+save_fixed <- function(p, panel_in, file, extra_w = 0) {
+   p <- patchwork::wrap_plots(p, widths = unit(panel_in, "in"),
+                              heights = unit(panel_in, "in")) &
+      theme(plot.background = element_blank(), plot.margin = margin(0, 0, 0, 0))
+   p <- p + patchwork::plot_annotation(
+      theme = theme(plot.margin = margin(0, extra_w * 72, 0, 0)))
+   g <- patchwork::patchworkGrob(p)
+   ggsave(file, p, bg = "transparent",
+          width = grid::convertWidth(sum(g$widths), "in", TRUE),
+          height = grid::convertHeight(sum(g$heights), "in", TRUE))
+}
+save_fixed(hec_spine, spine_in, "images/hec-spine.pdf")
+save_fixed(hec_mos, mos_in, "images/hec-mosaic.pdf", extra_w = 0.17)
+```
+
+```{=latex}
+% Hold the space the figures took up in the page flow (the images themselves
+% are drawn on top), so the text stays where it is on the other slides
+\par\vspace*{2.2in}
+\begin{tikzpicture}[remember picture, overlay]
+  \node[anchor=south west, inner sep=0pt] at ([shift={(11pt,11pt)}]current page.south west)
+    {\includegraphics{images/hec-spine.pdf}};
+  \node[anchor=south east, inner sep=0pt] at ([shift={(-11pt,11pt)}]current page.south east)
+    {\includegraphics{images/hec-mosaic.pdf}};
+\end{tikzpicture}
+```
+
+## Splits
+
+Splits are made in alternating directions:
+
+- Looking back, we started with a vertically-oriented bar 
+- We then sliced it horizontally to get the stacked-bar-like spine-plot
+- For a third variable (e.g., `Sex`), we then sliced each tile vertically
+- For a fourth variable, we would slice each tile horizontally, and so on
+
+## Adding Variables
+
+```{=latex}
+\smallcode
+```
+
+```{r}
+#| label: mos-add-var
+#| eval: false
+                           #VVV LOOK here!
+ggplot(hec, aes(x = product(Sex, Eye, Hair), weight = Freq)) +
+   mosaic_settings(expected = "independence") +
+   geom_mosaic() +
+   geom_mosaic_text(display_values = "observed", format_digits = 0) +
+   scale_fill_residual(limits = c(-4, 4)) +
+   theme_mosaic(rot_labels = 30, base_size = 9)
+```
+
+:::: {.columns align=center}
+::: {.column width="38%"}
+
+- To add variables, place the variable name at the beginning of the `product()` call (see @sec-product)
+
+:::
+::: {.column width="62%"}
+```{r}
+#| label: mos-add-var-plot
+#| echo: false
+#| fig-width: 4
+#| fig-height: 2.6
+#| out-width: 100%
+                           #VVV LOOK here!
+ggplot(hec, aes(x = product(Sex, Eye, Hair), weight = Freq)) +
+   mosaic_settings(expected = "independence") +
+   geom_mosaic() +
+   geom_mosaic_text(display_values = "observed", format_digits = 0) +
+   scale_fill_residual(limits = c(-4, 4)) +
+   theme_mosaic(rot_labels = 30, base_size = 9)
+```
+:::
+::::
+
+# Cleaning the Mosaic
+
+## Loglinear Basics
+
+A $\chi^2$ test for independence compares two variables. In the case where there are more than two, we need to move to the more general loglinear models, as there are more ways that the variables may be associated with one another.
+
+In-depth knowledge of these models is far-from-necessary to understand how to address the questions of interest using mosaics.
+
+Briefly, `Hair` ($\mathrm{H}$), `Eye` ($\mathrm{E}$) and `Sex` ($\mathrm{S}$) are categorical variables, where:
+
+- $[\mathrm{H}][\mathrm{E}][\mathrm{S}]$ restricts the model to one where each variable is independent of one another
+- $[\mathrm{HE}][\mathrm{S}]$ allows $\mathrm{H}$ and $\mathrm{E}$ to be associated with one another, but not with $\mathrm{S}$
+- $[\mathrm{HE}][\mathrm{HS}]$ allows $\mathrm{H}$ and $\mathrm{E}$ to be associated with one another, and $\mathrm{H}$ and $\mathrm{S}$ to be associated as well, but $\mathrm{E}$ and $\mathrm{S}$ cannot be associated after *conditioning* on $\mathrm{H}$ (i.e., $\mathrm{E}$ can only be related to $\mathrm{S}$ through $\mathrm{H}$)
+
+## Loglinear Basics
+
+- $[\mathrm{HE}][\mathrm{HS}][\mathrm{ES}]$ indicates that all three variables have pairwise associations, but these associations do not differ across the excluded variable 
+- $[\mathrm{HES}]$ indicates that there is a three-way association among variables. The **saturated model**, where all $r_{ij} = 0$
+- Etc.
+
+## Formula Notation
+
+Associations between variables are specified via a `*`, whereas independence is specified via a `+`. All variables sit to the right of the `~`. For example:
+
+```{=latex}
+% Bracket notation (left) next to the formula you'd pass to
+% mosaic_settings(expected = ...) (right). The formula column copies the look
+% of a code chunk: same grey background (shadecolor) and the same token colours
+% (\SpecialCharTok, \NormalTok, as pandoc's R highlighter marks them up).
+\begin{center}
+\newcommand{\code}[1]{{\small\ttfamily #1}}
+\renewcommand{\arraystretch}{1.45}
+\begin{tabular}{l@{\hspace{2.5em}}>{\columncolor{shadecolor}}l}
+\textbf{Bracket Notation} & \multicolumn{1}{l}{\textbf{Formula}} \\[2pt]
+$[\mathrm{H}][\mathrm{E}][\mathrm{S}]$ & \code{\SpecialCharTok{\textasciitilde{}}\NormalTok{\ Hair\ }\SpecialCharTok{+}\NormalTok{\ Eye\ }\SpecialCharTok{+}\NormalTok{\ Sex}} \\
+$[\mathrm{HE}][\mathrm{S}]$ & \code{\SpecialCharTok{\textasciitilde{}}\NormalTok{\ Hair}\SpecialCharTok{*}\NormalTok{Eye\ }\SpecialCharTok{+}\NormalTok{\ Sex}} \\
+$[\mathrm{HE}][\mathrm{HS}]$ & \code{\SpecialCharTok{\textasciitilde{}}\NormalTok{\ Hair}\SpecialCharTok{*}\NormalTok{Eye\ }\SpecialCharTok{+}\NormalTok{\ Hair}\SpecialCharTok{*}\NormalTok{Sex}} \\
+$[\mathrm{HE}][\mathrm{HS}][\mathrm{ES}]$ & \code{\SpecialCharTok{\textasciitilde{}}\NormalTok{\ Hair}\SpecialCharTok{*}\NormalTok{Eye\ }\SpecialCharTok{+}\NormalTok{\ Hair}\SpecialCharTok{*}\NormalTok{Sex\ }\SpecialCharTok{+}\NormalTok{\ Eye}\SpecialCharTok{*}\NormalTok{Sex}} \\
+$[\mathrm{HES}]$ & \code{\SpecialCharTok{\textasciitilde{}}\NormalTok{\ Hair}\SpecialCharTok{*}\NormalTok{Eye}\SpecialCharTok{*}\NormalTok{Sex}} \\
+\end{tabular}
+\end{center}
+```
 
 # Fourfold Displays
 

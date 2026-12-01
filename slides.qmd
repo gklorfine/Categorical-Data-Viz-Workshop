@@ -1527,7 +1527,7 @@ ggplot(hec, aes(x = product(Eye, Hair), weight = Freq)) +
 
 - I felt this was messy so I developed an equivalent way to do this (next slide)
 
-## `ggmosaic2::mosaic_settings()`
+## `ggmosaic2::mosaic_settings()` {#sec-equivalent}
 
 ```{r}
 #| label: expected-spine-before
@@ -1712,9 +1712,9 @@ mos_in <- 1.72
 
 hec_spine <- ggplot(hec, aes(x = product(Eye, Hair), weight = Freq)) +
    mosaic_settings(expected = "independence") +
-   geom_mosaic(offset = 0.02) +
+   geom_mosaic() +
    geom_mosaic_text(display_values = "observed", format_digits = 0,
-                    size = 2.2, offset = 0.02) +
+                    size = 2.2) +
    scale_fill_residual(limits = c(-4, 4)) +
    theme_mosaic(rot_labels = 30, base_size = 6) +
    # No legend here: it's the same scale as the mosaic's, shown on the right
@@ -1722,9 +1722,9 @@ hec_spine <- ggplot(hec, aes(x = product(Eye, Hair), weight = Freq)) +
 
 hec_mos <- ggplot(hec, aes(x = product(Sex, Eye, Hair), weight = Freq)) +
    mosaic_settings(expected = "independence") +
-   geom_mosaic(offset = 0.015) +
+   geom_mosaic() +
    geom_mosaic_text(display_values = "observed", format_digits = 0,
-                    size = 2.2, offset = 0.02) +
+                    size = 2.2) +
    scale_fill_residual(limits = c(-4, 4)) +
    theme_mosaic(rot_labels = 30, base_size = 6) +
    # Tilt the Male/Female labels more so they don't run into each other
@@ -1856,7 +1856,286 @@ $[\mathrm{HES}]$ & \code{\SpecialCharTok{\textasciitilde{}}\NormalTok{\ Hair}\Sp
 \end{center}
 ```
 
+## Cleaning the Mosaic
+
+The process of fitting a loglinear model (figuring out which variables are associated) can be thought of as "cleaning the mosaic" (Friendly & Meyer, 2016, p. 186).
+
+- Independence will always have the most shading as you are assuming the variables have nothing to do with each other
+   + You can easily be wrong, leading to larger magnitude residuals and more intense shading
+- The saturated model (e.g., $[\mathrm{HES}]$ for the `HairEyeColor` data) allows all associations, meaning you are never wrong, and all residuals are zero
+
+**The goal:** Find the simplest model (i.e., the one allowing the fewest number of associations) with the least amount of shading. Then use this to help explain your data.
+
+## Cleaning the Mosaic: $[\mathrm{H}][\mathrm{E}][\mathrm{S}]$
+
+```{=latex}
+\smallcode
+```
+
+```{r}
+#| label: mos-clean-ind
+#| eval: false
+
+ggplot(hec, aes(x = product(Sex, Eye, Hair), weight = Freq)) +
+   mosaic_settings(expected = ~ Hair + Eye + Sex) + #<<< LOOK here!
+   geom_mosaic() +
+   geom_mosaic_text(display_values = "observed", format_digits = 0) +
+   scale_fill_residual(limits = c(-4, 4)) +
+   theme_mosaic(rot_labels = 30, base_size = 9)
+```
+
+:::: {.columns align=top}
+::: {.column width="38%"}
+
+- To specify which loglinear model residuals should be calculated from, supply a formula to the `expected` argument of `mosaic_settings()` (or both mosaic `geom`s; see @sec-equivalent)
+
+:::
+::: {.column width="62%"}
+```{=latex}
+% Pull the plot up into the gap under the code block, so the space above
+% "Sex" matches the space below "Hair"
+\vspace{-3pt}
+```
+```{r}
+#| label: mos-clean-ind-plot
+#| echo: false
+#| fig-width: 2.95
+#| fig-height: 2.1
+#| out-width: 100%
+
+ggplot(hec, aes(x = product(Sex, Eye, Hair), weight = Freq)) +
+   mosaic_settings(expected = ~ Sex + Eye + Hair) + #<<< LOOK here!
+   geom_mosaic() +
+   geom_mosaic_text(display_values = "observed", format_digits = 0,
+                    size = 1.8) + # same size as on the next slide
+   scale_fill_residual(limits = c(-4, 4)) +
+   # Same size and text as the next slide, so only the numbers change between them
+   theme_mosaic(rot_labels = 30, base_size = 5.8) +
+   # No top/bottom margin, so the gap above "Sex" matches the gap below "Hair"
+   theme(plot.margin = margin(0, 5.5, 0, 5.5))
+```
+:::
+::::
+
+## Cleaning the Mosaic: $[\mathrm{H}][\mathrm{E}][\mathrm{S}]$
+
+```{=latex}
+\smallcode
+```
+
+```{r}
+#| label: mos-clean-ind2
+#| eval: false
+
+ggplot(hec, aes(x = product(Sex, Eye, Hair), weight = Freq)) +
+   mosaic_settings(expected = ~ Hair + Eye + Sex) + #<<< LOOK here!
+   geom_mosaic() +
+   geom_mosaic_text(display_values = "residual", format_digits = 1) +
+   scale_fill_residual(limits = c(-4, 4)) +
+   theme_mosaic(rot_labels = 30, base_size = 9)
+```
+
+:::: {.columns align=top}
+::: {.column width="38%"}
+
+- Let's also set the `display_values` argument of `geom_mosaic_text()` to `"residual"` and the `format_digits` argument to `1` so that we can see the residuals decrease when we allow for more associations
+
+:::
+::: {.column width="62%"}
+```{=latex}
+% Pull the plot up into the gap under the code block, so the space above
+% "Sex" matches the space below "Hair"
+\vspace{-3pt}
+```
+```{r}
+#| label: mos-clean-ind-plot2
+#| echo: false
+#| fig-width: 2.95
+#| fig-height: 2.1
+#| out-width: 100%
+
+ggplot(hec, aes(x = product(Sex, Eye, Hair), weight = Freq)) +
+   mosaic_settings(expected = ~ Sex + Eye + Hair) + #<<< LOOK here!
+   geom_mosaic() +
+   geom_mosaic_text(display_values = "residual", format_digits = 1,
+                    size = 1.8) + # smaller so residuals fit the narrow tiles
+   scale_fill_residual(limits = c(-4, 4)) +
+   # Drawn at its printed size (fig-width = column width) with small labels,
+   # matching the text size on the next slides, so the tiles get the room
+   theme_mosaic(rot_labels = 30, base_size = 5.8) +
+   # No top/bottom margin, so the gap above "Sex" matches the gap below "Hair"
+   theme(plot.margin = margin(0, 5.5, 0, 5.5))
+```
+:::
+::::
+
+## Cleaning the Mosaic: $[\mathrm{HE}][\mathrm{S}]$
+
+:::: {.columns align=center}
+::: {.column width="36%"}
+
+```r
+~ Hair*Eye + Sex
+```
+
+- Allowing `Hair` and `Eye` to be associated removes most of the shading: a large improvement over $[\mathrm{H}][\mathrm{E}][\mathrm{S}]$
+
+:::
+::: {.column width="64%"}
+```{r}
+#| label: mos-clean-hes-j-plot
+#| echo: false
+#| fig-width: 3.4
+#| fig-height: 3.4
+#| out-width: 100%
+
+ggplot(hec, aes(x = product(Sex, Eye, Hair), weight = Freq)) +
+   mosaic_settings(expected = ~ Hair*Eye + Sex) + #<<< LOOK here!
+   geom_mosaic() +
+   geom_mosaic_text(display_values = "residual", format_digits = 1,
+                    size = 2) + # smaller so residuals fit the narrow tiles
+   scale_fill_residual(limits = c(-4, 4)) +
+   theme_mosaic(rot_labels = 30, base_size = 6.5) # small labels leave more room for the tiles
+```
+:::
+::::
+
+## Cleaning the Mosaic: $[\mathrm{HE}][\mathrm{ES}]$
+
+:::: {.columns align=center}
+::: {.column width="36%"}
+
+```r
+~ Hair*Eye + Eye*Sex
+```
+
+- Adding the `Eye*Sex` association makes no noticeable difference to the shading. Return to the previous model (`Hair*Eye + Sex`)
+
+:::
+::: {.column width="64%"}
+```{r}
+#| label: mos-clean-hes-es-plot
+#| echo: false
+#| fig-width: 3.4
+#| fig-height: 3.4
+#| out-width: 100%
+
+ggplot(hec, aes(x = product(Sex, Eye, Hair), weight = Freq)) +
+   mosaic_settings(expected = ~ Hair*Eye + Eye*Sex) + #<<< LOOK here!
+   geom_mosaic() +
+   geom_mosaic_text(display_values = "residual", format_digits = 1,
+                    size = 2) + # smaller so residuals fit the narrow tiles
+   scale_fill_residual(limits = c(-4, 4)) +
+   theme_mosaic(rot_labels = 30, base_size = 6.5) # small labels leave more room for the tiles
+```
+:::
+::::
+
+## Cleaning the Mosaic: $[\mathrm{HE}][\mathrm{HS}]$
+
+:::: {.columns align=center}
+::: {.column width="36%"}
+
+```r
+~ Hair*Eye + Hair*Sex
+```
+
+- Adding the `Hair*Sex` association reduces the remaining shading
+- But shading was already minimal with the simpler $[\mathrm{HE}][\mathrm{S}]$, so we'll accept that model (either can be justified)
+
+:::
+::: {.column width="64%"}
+```{r}
+#| label: mos-clean-hes-hs-plot
+#| echo: false
+#| fig-width: 3.4
+#| fig-height: 3.4
+#| out-width: 100%
+
+ggplot(hec, aes(x = product(Sex, Eye, Hair), weight = Freq)) +
+   mosaic_settings(expected = ~ Hair*Eye + Hair*Sex) + #<<< LOOK here!
+   geom_mosaic() +
+   geom_mosaic_text(display_values = "residual", format_digits = 1,
+                    size = 2) + # smaller so residuals fit the narrow tiles
+   scale_fill_residual(limits = c(-4, 4)) +
+   theme_mosaic(rot_labels = 30, base_size = 6.5) # small labels leave more room for the tiles
+```
+:::
+::::
+
+## Model Interpretation
+
+For interpretation, let's go back to shading the mosaic based on the model of independence ($[\mathrm{H}][\mathrm{E}][\mathrm{S}]$).
+
+```{r}
+#| label: mod-interpret
+#| echo: FALSE
+#| fig-width: 3.75
+#| fig-height: 2.15
+#| out-width: 3.75in
+#| fig-align: center
+
+# Drawn at its printed size (out-width = fig-width) to fit between the two
+# paragraphs, with the same text sizes as the other mosaics in this section
+ggplot(hec, aes(x = product(Sex, Eye, Hair), weight = Freq)) +
+   mosaic_settings(expected = ~ Hair + Eye + Sex) +
+   geom_mosaic() +
+   geom_mosaic_text(display_values = "observed", format_digits = 0, size = 1.8) +
+   scale_fill_residual(limits = c(-4, 4)) +
+   theme_mosaic(rot_labels = 30, base_size = 5.8) +
+   theme(plot.margin = margin(0, 5.5, 0, 5.5))
+```
+
+Accepting the $[\mathrm{HE}][\mathrm{S}]$ model leads to the interpretation that `Hair` and `Eye` colour are meaningfully related, but their relation to `Sex` is not.
+
 # Fourfold Displays
+
+## Sample Odds Ratio ($\hat{\theta}$)
+
+- **Fourfold displays** are largely used to visualize sample odds ratios ($\hat{\theta}$)
+- To briefly go over odds ratios ($\mathrm{OR}$; $\theta$), consider the following example:
+
+```{r}
+#| label: dep-anx-table
+#| echo: false
+
+# Made-up 2 x 2 example, chosen so the odds work out cleanly:
+# odds of anxiety are 30/10 = 3 with depression and 20/40 = 0.5 without,
+# so the odds ratio is 3 / 0.5 = 6. Kept as a table for later slides.
+dep_anx <- as.table(matrix(c(30, 20, 10, 40), nrow = 2,
+                           dimnames = list(Depression = c("Yes", "No"),
+                                           Anxiety = c("Yes", "No"))))
+
+as.data.frame.matrix(dep_anx) |>
+  tibble::rownames_to_column("Depression") |>
+  gt(rowname_col = "Depression") |>
+  tab_stubhead(label = "Depression") |>
+  tab_spanner("Anxiety", columns = c(Yes, No)) |>
+  tab_style(style = cell_text(weight = "bold"),
+            locations = list(cells_column_spanners(), cells_stubhead())) |>
+  tab_options(table.font.size = px(15))
+```
+
+Here, $\hat{\theta}$ would describe how many times more the odds of having anxiety are given one *has* depression vs. if one *does not have* depression.
+
+For those with depression, the odds of anxiety are $30/10 = 3.0$.
+
+For those without depression, the odds of anxiety are $20/40 = 0.5$.
+
+Therefore, $\hat{\theta} = 3.0/0.5 = 6$. In this sample, those *with* depression had 6 times the odds of having anxiety than those *without* depression.
+
+## Sample Odds Ratio ($\hat{\theta}$)
+
+Thus, with cells denoted $n_{ij}$ ($i$ for rows, $j$ for columns), the sample odds ratio is:
+
+$$
+\hat{\theta} = \frac{n_{11}/n_{12}} {n_{21}/n_{22}} = \frac{n_{11}n_{22}} {n_{12}n_{21}}
+$$
+## Example Data
+
+<!-- May want to replace above example w UCBAdmissions and restructure a bit. Too tired now! -->
+
+## Unstandardized Fourfold Displays
 
 # Some Plots for Logistic Regression
 

@@ -1303,8 +1303,8 @@ hec_resid <- hec_diff / sqrt(hec_exp)
 
 # Put gt tables on one centred line with a fixed gap (beamer columns leave a
 # gap that depends on column widths). Each table becomes a top-aligned varwidth
-# box holding its title and tabular. `above` adds space before the tables.
-side_by_side <- function(..., gap = "1.5em", above = "0pt") {
+# box holding its title and tabular. `above`/`below` add space before/after the tables.
+side_by_side <- function(..., gap = "1.5em", above = "0pt", below = "0pt") {
   boxes <- vapply(list(...), function(tex) {
     tex <- sub("\\\\begin\\{table\\}(\\[t\\])?\\\\centering", "\\\\begin{varwidth}[t]{\\\\linewidth}\\\\centering", tex)
     tex <- sub("\\caption*{", "{", tex, fixed = TRUE)
@@ -1313,7 +1313,7 @@ side_by_side <- function(..., gap = "1.5em", above = "0pt") {
   }, character(1))
   knitr::asis_output(paste0("\\vspace{", above, "}\n\\begin{center}\n",
                             paste(boxes, collapse = paste0("\\hspace{", gap, "}\n")),
-                            "\\end{center}\n"))
+                            "\\end{center}\n\\vspace{", below, "}\n"))
 }
 
 side_by_side(
@@ -1330,10 +1330,12 @@ side_by_side(
 ```{r}
 #| label: HEC-resid2
 #| echo: false
-# Same formatting as the previous slide's tables
+# On its own here, so drawn at the size and spacing of the counts table on
+# "Residual Based Shading" (15px, normal column gaps), without shading or totals
 side_by_side(
   hec_tbl(hec_resid, "Pearson Residuals ($r$)", decimals = 2, force_sign = TRUE,
-          font_px = 11, colsep = "4pt")
+          font_px = 15, colsep = "6pt"),
+  below = "10pt"  # room between the table and the paragraph under it
 )
 ```
 

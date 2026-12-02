@@ -10,12 +10,22 @@
 
 ### Package Documentation
 
+#### Packages of Focus
+
 | | Package | Documentation |
 |:-:|:--|:--|
 | <img src="images/hex/ggplot2.png" width="70px" /> | `ggplot2` | <https://ggplot2.tidyverse.org> |
 | <img src="images/hex/vcdExtra.png" width="70px" /> | `vcdExtra` | <https://friendly.github.io/vcdExtra/> |
 | <img src="images/hex/ggmosaic2.png" width="70px" /> | `ggmosaic2` | <https://friendly.github.io/ggmosaic2/> |
 | <img src="images/hex/ggfourfold.png" width="70px" /> | `ggfourfold` | <https://gavinklorfine.com/ggfourfold/> |
+
+#### Other Packages
+
+| Package | Documentation |
+|:--|:--|
+| `patchwork` | <https://patchwork.data-imaginist.com> |
+| `dplyr` | <https://dplyr.tidyverse.org> |
+| `tidyr` | <https://tidyr.tidyverse.org> |
 
 ## References
 

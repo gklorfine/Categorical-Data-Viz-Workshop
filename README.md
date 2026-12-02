@@ -2,6 +2,8 @@
 
 ***WORK IN PROGRESS***
 
+[Slides here](./slides.pdf)
+
 ## Resources
 
 - Friendly & Meyer (2016), [_Discrete Data Analysis with R: Visualization and Modeling Techniques for Categorical and Count Data_](https://www.taylorfrancis.com/books/mono/10.1201/b19022/discrete-data-analysis-michael-friendly-david-meyer).

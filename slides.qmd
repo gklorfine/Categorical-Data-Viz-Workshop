@@ -49,6 +49,8 @@ header-includes:
    # Smaller code chunks for one slide: put a raw-LaTeX \smallcode at the top of the frame
    # (the redefinition stays local to that frame)
    - '\newcommand{\smallcode}{\RecustomVerbatimEnvironment{Highlighting}{Verbatim}{commandchars=\\\{\},fontsize=\footnotesize}}'
+   # Even smaller (\scriptsize) for frames with an unusually long chunk
+   - '\newcommand{\tinycode}{\RecustomVerbatimEnvironment{Highlighting}{Verbatim}{commandchars=\\\{\},fontsize=\scriptsize}}'
 ---
 
 ```{r}
@@ -58,6 +60,7 @@ header-includes:
 library(gt)
 library(ggplot2)
 library(ggmosaic2)
+library(ggfourfold)
 library(vcdExtra)
 
 # Any gt table a chunk returns (including vcdExtra::color_table() output) prints
@@ -89,7 +92,7 @@ registerS3method("knit_print", "gt_tbl", function(x, ...) {
 :::
 ::::
 
-## R Packages Needed
+## R Packages of Focus
 
 ```{=latex}
 \begin{columns}[T]
@@ -101,11 +104,13 @@ registerS3method("knit_print", "gt_tbl", function(x, ...) {
 \vskip1.5em
 ```
 
+We will also use the `patchwork`, `dplyr`, and `tidyr` packages in some capacity. Install them all with:
+
 ```{r}
 #| label: install
 #| eval: FALSE
-install.packages(c("ggplot2", "vcdExtra",
-                   "ggmosaic2", "ggfourfold"))
+install.packages(c("ggplot2", "vcdExtra", "ggmosaic2", 
+                   "ggfourfold", "patchwork", "dplyr", "tidyr"))
 ```
 
 # Forms of Categorical Data in R
@@ -1150,7 +1155,7 @@ ggplot(hec, aes(x = product(Eye, Hair),
 - Another option: use tables of observed and expected counts, show the difference, shade them according to residuals, and then replace residuals w/ the observed counts, keeping the shading. Then show the spine plot. Will try to use vcdExtra::color_table() for most of this.
 -->
 
-# Residual Based Shading
+# Residual-Based Shading
 
 For a simple example, let's return to the `HairEyeColor` data summed over `Sex` (i.e., only considering the `Hair` and `Eye` colour variables)
 
@@ -1347,12 +1352,12 @@ Pearson residuals can be treated roughly like $z$-scores, e.g., a Pearson residu
 #| label: finally-colortab
 #| echo: FALSE
 
-marg_hec <- margin.table(HairEyeColor, margin = c("Hair", "Eye"))
+hec_marg <- margin.table(HairEyeColor, margin = c("Hair", "Eye"))
 
 # color_table() prints its chi-squared message with cat(); capture it so it
 # stays off the slide
 invisible(capture.output(
-  colortab <- color_table(marg_hec, values = "residual", shade = "pearson")
+  colortab <- color_table(hec_marg, values = "residual", shade = "pearson")
 ))
 
 colortab |>
@@ -1379,7 +1384,7 @@ Finally, we can apply heatmap shading to this table of residuals, with:
 # color_table() prints its chi-squared message with cat(); capture it so it
 # stays off the slide
 invisible(capture.output(
-  colortab <- color_table(marg_hec, shade = "pearson")
+  colortab <- color_table(hec_marg, shade = "pearson")
 ))
 
 colortab |>
@@ -1395,7 +1400,7 @@ colortab |>
                   locations = gt::cells_column_labels(columns = "Total"))
 ```
 
-Now instead of having residuals displayed in the cells, lets bring back the observed counts (and marginal totals), while retaining the shading.
+Now instead of having residuals displayed in the cells, let's bring back the observed counts (and marginal totals), while retaining the shading.
 
 "The observed number of blond-hair/blue-eyed respondents is far greater than would be expected if there was no relationship between hair colour and eye colour."
 
@@ -1408,7 +1413,7 @@ Now instead of having residuals displayed in the cells, lets bring back the obse
 # color_table() prints its chi-squared message with cat(); capture it so it
 # stays off the slide
 invisible(capture.output(
-  colortab <- color_table(marg_hec, shade = "pearson")
+  colortab <- color_table(hec_marg, shade = "pearson")
 ))
 
 colortab |>
@@ -1424,7 +1429,7 @@ colortab |>
                   locations = gt::cells_column_labels(columns = "Total"))
 ```
 
-Who knew the interpretation for the blond-hair/brown-eye cell was so different from the brown-hair/blue-eye cell? Not people using other shading schemes!
+Who knew the interpretation for the blond-hair/blue-eye cell was so different from the brown-hair/blue-eye cell? Not people using other shading schemes!
 
 The same goes for the blond-hair/brown-eye and black-hair/green-eye cells. In both cases, the counts are similar, but the same cannot be said for their corresponding Pearson residuals from a model of independence.
 
@@ -1432,12 +1437,12 @@ The same goes for the blond-hair/brown-eye and black-hair/green-eye cells. In bo
 
 Briefly, Michael Friendly has an R function, `vcdExtra::color_table()` to create these tables with residual-based shading.
 
-To illustrate the function, let's first sum over (i.e., ignore) `Sex`, like we have been in recent slides, saving the collapsed table to `marg_hec`:
+To illustrate the function, let's first sum over (i.e., ignore) `Sex`, like we have been in recent slides, saving the collapsed table to `hec_marg`:
 
 ```{r}
 #| label: sum-sex
 
-(marg_hec <- margin.table(HairEyeColor, margin = c("Hair", "Eye")))
+(hec_marg <- margin.table(HairEyeColor, margin = c("Hair", "Eye")))
 ```
 
 ## `vcdExtra::color_table()`
@@ -1450,7 +1455,7 @@ With our data in **table form** (required), let's use the `color_table()` functi
 
 library(vcdExtra)
 
-color_table(marg_hec)
+color_table(hec_marg)
 ```
 
 ```{r}
@@ -1464,7 +1469,7 @@ color_table(marg_hec)
 # message color_table() prints. Made only if missing; delete it to regenerate.
 ct_png <- "images/colortab-Rstudio.png"
 if (!file.exists(ct_png)) {
-  invisible(capture.output(ct <- color_table(marg_hec)))
+  invisible(capture.output(ct <- color_table(hec_marg)))
   invisible(capture.output(gt::gtsave(ct, ct_png, zoom = 3, expand = 5)))
 }
 knitr::include_graphics(ct_png)
@@ -1518,7 +1523,7 @@ ggplot(hec, aes(x = product(Eye, Hair), weight = Freq)) +
 ggplot(hec, aes(x = product(Eye, Hair), weight = Freq)) +
    geom_mosaic(expected = "independence") + #<<< LOOK here
    geom_mosaic_text(
-      expected = "independence" #<<< LOOK here
+      expected = "independence", #<<< LOOK here
       display_values = "observed", 
       format_digits = 0
    ) +
@@ -1802,7 +1807,7 @@ ggplot(hec, aes(x = product(Sex, Eye, Hair), weight = Freq)) +
 #| label: mos-add-var-plot
 #| echo: false
 #| fig-width: 4
-#| fig-height: 2.6
+#| fig-height: 2.5
 #| out-width: 100%
                            #VVV LOOK here!
 ggplot(hec, aes(x = product(Sex, Eye, Hair), weight = Freq)) +
@@ -2092,39 +2097,125 @@ Accepting the $[\mathrm{HE}][\mathrm{S}]$ model leads to the interpretation that
 
 # Fourfold Displays
 
-## Sample Odds Ratio ($\hat{\theta}$)
+## The `UCBAdmissions` Data
 
-- **Fourfold displays** are largely used to visualize sample odds ratios ($\hat{\theta}$)
-- To briefly go over odds ratios ($\mathrm{OR}$; $\theta$), consider the following example:
+For **fourfold displays**, we will be using the `UCBAdmissions` data as our running example. This data contains graduate school admission (`Admit`) data at UC Berkeley.
 
 ```{r}
-#| label: dep-anx-table
+#| label: UCB-table
 #| echo: false
 
-# Made-up 2 x 2 example, chosen so the odds work out cleanly:
-# odds of anxiety are 30/10 = 3 with depression and 20/40 = 0.5 without,
-# so the odds ratio is 3 / 0.5 = 6. Kept as a table for later slides.
-dep_anx <- as.table(matrix(c(30, 20, 10, 40), nrow = 2,
-                           dimnames = list(Depression = c("Yes", "No"),
-                                           Anxiety = c("Yes", "No"))))
+ucb <- as.data.frame(UCBAdmissions) |>
+  tidyr::pivot_wider(names_from = c(Gender, Admit), values_from = Freq)
 
-as.data.frame.matrix(dep_anx) |>
-  tibble::rownames_to_column("Depression") |>
-  gt(rowname_col = "Depression") |>
-  tab_stubhead(label = "Depression") |>
-  tab_spanner("Anxiety", columns = c(Yes, No)) |>
+gt(ucb, rowname_col = "Dept") |>
+  # Spanners name the column variable (Admit) as well as the Gender split
+  tab_spanner("Admit (Male)", columns = starts_with("Male")) |>
+  tab_spanner("Admit (Female)", columns = starts_with("Female")) |>
+  cols_label_with(fn = \(x) sub(".*_", "", x)) |>  # "Male_Admitted" -> "Admitted"
+  tab_stubhead(label = "Dept") |>
+  # Shade counts on one shared scale (0 to the largest cell) so cells compare across columns
+  data_color(columns = -Dept, palette = c("white", "#7FA7AB"),
+             domain = c(0, max(UCBAdmissions))) |>
   tab_style(style = cell_text(weight = "bold"),
             locations = list(cells_column_spanners(), cells_stubhead())) |>
   tab_options(table.font.size = px(15))
 ```
 
-Here, $\hat{\theta}$ would describe how many times more the odds of having anxiety are given one *has* depression vs. if one *does not have* depression.
+The data is structured as a $2$ (`Admit`) $\times$ $2$ (`Gender`) $\times$ $6$ (`Dept`) table.
 
-For those with depression, the odds of anxiety are $30/10 = 3.0$.
+## The `UCBAdmissions` Data
 
-For those without depression, the odds of anxiety are $20/40 = 0.5$.
+The `UCBAdmissions` data are installed by default in R (like the `HairEyeColor` data), in **table form** by default, and can be accessed by running:
 
-Therefore, $\hat{\theta} = 3.0/0.5 = 6$. In this sample, those *with* depression had 6 times the odds of having anxiety than those *without* depression.
+```{r}
+#| label: UCB-run
+#| eval: FALSE
+
+UCBAdmissions
+```
+
+<!-- The full printout (six Dept slices) is too tall for one slide, so show it as
+     three side-by-side columns of two slices each; drop = FALSE keeps R's
+     ", , Dept = ..." headers so it reads as the real output -->
+```{=latex}
+\scriptsize
+```
+
+:::: {.columns}
+::: {.column width="33%"}
+```{r}
+#| label: UCB-dat-AB
+#| echo: false
+UCBAdmissions[, , c("A", "B"), drop = FALSE]
+```
+:::
+::: {.column width="33%"}
+```{r}
+#| label: UCB-dat-CD
+#| echo: false
+UCBAdmissions[, , c("C", "D"), drop = FALSE]
+```
+:::
+::: {.column width="33%"}
+```{r}
+#| label: UCB-dat-EF
+#| echo: false
+UCBAdmissions[, , c("E", "F"), drop = FALSE]
+```
+:::
+::::
+
+## Sample Odds Ratio ($\hat{\theta}$)
+
+- Fourfold displays are visualizations of $2 \times 2$ tables
+- They are largely used to illustrate sample odds ratios ($\hat{\theta}$)
+- To briefly go over odds ratios ($\mathrm{OR}$; $\theta$), let's sum over `Dept` (i.e., only consider `Admit` and `Gender`), producing the following example:
+
+```{r}
+#| label: UCB-2way-table
+#| echo: false
+
+ucb_marg <- margin.table(UCBAdmissions, c("Gender", "Admit"))
+
+as.data.frame.matrix(ucb_marg) |>
+  tibble::rownames_to_column("Gender") |>
+  gt(rowname_col = "Gender") |>
+  tab_stubhead(label = "Gender") |>
+  tab_spanner("Admit", columns = c(Admitted, Rejected)) |>
+  tab_style(style = cell_text(weight = "bold"),
+            locations = list(cells_column_spanners(), cells_stubhead())) |>
+  # A touch smaller than the other tables so the worked example below fits above the footer
+  tab_options(table.font.size = px(13))
+```
+
+## Sample Odds Ratio ($\hat{\theta}$)
+
+```{r}
+#| label: UCB-2way-table2
+#| echo: false
+
+ucb_marg <- margin.table(UCBAdmissions, c("Gender", "Admit"))
+
+as.data.frame.matrix(ucb_marg) |>
+  tibble::rownames_to_column("Gender") |>
+  gt(rowname_col = "Gender") |>
+  tab_stubhead(label = "Gender") |>
+  tab_spanner("Admit", columns = c(Admitted, Rejected)) |>
+  tab_style(style = cell_text(weight = "bold"),
+            locations = list(cells_column_spanners(), cells_stubhead())) |>
+  # A touch smaller than the other tables so the worked example below fits above the footer
+  tab_options(table.font.size = px(13))
+```
+
+Here, $\hat{\theta}$ would describe the multiplicative change in the odds of being admitted given one is male vs. if one is female.
+
+- For males, the odds of admission are $1198/1493 = 0.802$
+- For females, the odds of admission are $557/1278 = 0.436$
+- Therefore, $\hat{\theta} = 0.802/0.436 = 1.84$
+
+In this sample, males had 1.84 times the odds of being admitted compared to females.
+
 
 ## Sample Odds Ratio ($\hat{\theta}$)
 
@@ -2133,13 +2224,999 @@ Thus, with cells denoted $n_{ij}$ ($i$ for rows, $j$ for columns), the sample od
 $$
 \hat{\theta} = \frac{n_{11}/n_{12}} {n_{21}/n_{22}} = \frac{n_{11}n_{22}} {n_{12}n_{21}}
 $$
-## Example Data
-
-<!-- May want to replace above example w UCBAdmissions and restructure a bit. Too tired now! -->
 
 ## Unstandardized Fourfold Displays
 
+To understand the (more typical) standardized fourfold display, it is helpful to first understand the unstandardized version. Below is the **unstandardized fourfold display** for the `UCBAdmissions` data, summing over `Dept`:
+
+```{r}
+#| label: UCB-unstand
+#| echo: FALSE
+#| fig-width: 3.4
+#| fig-height: 2.5
+#| out-width: 63%
+#| fig-align: center
+
+# Wider than tall so the counts (which "auto" puts outside the frame corners
+# for these data) have room left and right; height is what limits the fit above
+# the footer. base_size sets both the label and count text.
+# Saved (without the theme) so the next slide can reuse it at its own size.
+ucb_unstand <- UCBAdmissions |>
+   as.data.frame() |>
+   ggplot(aes(x = Gender, y = Admit, weight = Freq)) +
+   geom_fourfold(std = "ind.max", labels = "both")
+
+ucb_unstand +
+   theme_fourfold(base_size = 13) +
+   theme(plot.margin = margin(0, 4, 0, 4))
+```
+
+## Unstandardized Fourfold Displays
+
+:::: {.columns align=center}
+::: {.column width="45%"}
+
+- Like a pie chart, but instead of holding area fixed and varying angles, we do the opposite: we *hold angles fixed* and *vary area*
+- Variable levels written on the edges of the display
+- Corresponding cells have their counts either inside or outside (pictured here) the relevant outer corner
+
+:::
+::: {.column width="55%"}
+```{r}
+#| label: UCB-unstand-notes
+#| echo: false
+#| fig-width: 2.8
+#| fig-height: 2.6
+#| out-width: 100%
+
+# Same display as the previous slide. Narrower device than there (the column
+# is only ~2.5in wide) so the text doesn't shrink much when scaled to fit.
+ucb_unstand +
+   theme_fourfold(base_size = 12) +
+   theme(plot.margin = margin(0, 4, 0, 4))
+```
+:::
+::::
+
+## Unstandardized Fourfold Displays
+
+:::: {.columns align=center}
+::: {.column width="45%"}
+
+- In an **unstandardized** display, the area of each quarter circle is drawn proportional to the sample size of the corresponding cell
+- \textcolor[HTML]{000080}{Blue shading} and a white line mark the direction of association, which will become clearer with standardization
+   + \textcolor[HTML]{B30000}{Red shading} marks the opposite direction
+- There are also confidence rings, which have no meaning in unstandardized displays
+
+:::
+::: {.column width="55%"}
+```{r}
+#| label: UCB-unstand-notes2
+#| echo: false
+#| fig-width: 2.8
+#| fig-height: 2.6
+#| out-width: 100%
+
+# Same display as the previous slide. Narrower device than there (the column
+# is only ~2.5in wide) so the text doesn't shrink much when scaled to fit.
+ucb_unstand +
+   theme_fourfold(base_size = 12) +
+   theme(plot.margin = margin(0, 4, 0, 4))
+```
+:::
+::::
+
+
+## Unstandardized Fourfold Displays
+
+:::: {.columns align=center}
+::: {.column width="45%"}
+
+- In this unstandardized display, it is unclear that (in this sample) men have $1.84$ times the odds of admission when compared to females
+- Sample size differences have masked the association
+- Standardization will remove the mask!
+
+:::
+::: {.column width="55%"}
+```{r}
+#| label: UCB-unstand-notes3
+#| echo: false
+#| fig-width: 2.8
+#| fig-height: 2.6
+#| out-width: 100%
+
+# Same display as the previous slide. Narrower device than there (the column
+# is only ~2.5in wide) so the text doesn't shrink much when scaled to fit.
+ucb_unstand +
+   theme_fourfold(base_size = 12) +
+   theme(plot.margin = margin(0, 4, 0, 4))
+```
+:::
+::::
+
+## Standardization
+
+Without going into the weeds, standardization keeps $\hat{\theta}$ the same (e.g., preserves $1.84$ in the previous example) but ensures each row and each column total to one.
+
+```{r}
+#| label: UCB-std-setup
+#| echo: false
+
+# Gender x Admit gt table with row/column totals and the odds ratio as a subtitle,
+# returned as plain-tabular LaTeX (like hec_tbl() on the Observed vs. Expected slide).
+ucb_std_tbl <- function(mat, title, decimals = 0, font_px = 13, colsep = "3pt") {
+  or <- mat[1, 1] * mat[2, 2] / (mat[1, 2] * mat[2, 1])
+  with_totals <- addmargins(mat)  # adds a "Sum" row and column
+  dimnames(with_totals) <- list(Gender = c(rownames(mat), "Total"),
+                                Admit = c(colnames(mat), "Total"))
+  df <- as.data.frame.matrix(with_totals) |>
+    tibble::rownames_to_column("Gender")
+
+  tbl <- gt(df, rowname_col = "Gender") |>
+    # \textbf here because gt's bold styling doesn't reach the LaTeX title
+    tab_header(title = sprintf("\\textbf{%s}", title),
+               subtitle = sprintf("$\\hat{\\theta} = %.2f$", or)) |>
+    tab_stubhead(label = "Gender") |>
+    tab_spanner("Admit", columns = all_of(colnames(mat))) |>
+    fmt_number(columns = -Gender, decimals = decimals, use_seps = FALSE) |>
+    tab_style(style = cell_text(weight = "bold"),
+              locations = list(cells_column_spanners(), cells_stubhead())) |>
+    tab_options(table.font.size = px(font_px),
+                heading.title.font.size = px(font_px + 2),
+                heading.subtitle.font.size = px(font_px + 1))
+
+  tex <- as_latex(tbl)
+  # Centre the table under its title, with tighter column gaps so two fit side by side,
+  # and a small gap between the title/subtitle and the table
+  tex[] <- sub("\\\\begin\\{table\\}(\\[t\\])?",
+               paste0("\\\\begin{table}\\1\\\\centering\\\\setlength{\\\\tabcolsep}{", colsep,
+                      "}\\\\captionsetup{skip=1pt}"),
+               tex)
+  # Plain tabular (as elsewhere)
+  tex[] <- sub("\\begin{tabular*}{\\linewidth}{@{\\extracolsep{\\fill}}",
+               "\\begin{tabular}{", tex, fixed = TRUE)
+  tex[] <- sub("\\begin{tabular}{l|", "\\begin{tabular}{l", tex, fixed = TRUE)
+  tex[] <- sub("\\end{tabular*}", "\\end{tabular}", tex, fixed = TRUE)
+  # Allow $...$ math and \textbf in the header: gt escapes $ \ _ { }, so undo that
+  tex[] <- gsub("\\textbackslash{}", "\\", tex, fixed = TRUE)
+  for (ch in c("$", "_", "{", "}")) tex[] <- gsub(paste0("\\", ch), ch, tex, fixed = TRUE)
+  # A little more space between the title and the subtitle (the first line break)
+  tex[] <- sub("\\selectfont } \\\\", "\\selectfont } \\\\[4pt]", tex, fixed = TRUE)
+  tex
+}
+
+ucb_raw <- unclass(margin.table(UCBAdmissions, c("Gender", "Admit")))
+
+# Standardize: rescale rows, then columns, until every row and column totals one
+# (iterative proportional fitting; each step leaves the odds ratio unchanged)
+ucb_std <- ucb_raw
+for (i in 1:50) {
+  ucb_std <- ucb_std / rowSums(ucb_std)
+  ucb_std <- sweep(ucb_std, 2, colSums(ucb_std), "/")
+}
+```
+
+```{=latex}
+\vspace{1.5em}
+```
+
+:::: {.columns align=center}
+::: {.column width="46%"}
+```{r}
+#| label: UCB-unstd-tbl
+#| echo: false
+ucb_std_tbl(ucb_raw, "Unstandardized")
+```
+:::
+::: {.column width="8%"}
+```{=latex}
+\centering
+% The column is centred on the whole table block (title + subtitle + table), so
+% draw the arrow 7mm below the middle of an invisible box (an empty point 7mm
+% above balances it) to line it up with the middle of the table bodies.
+\tikz{\draw[-stealth, line width=1.5pt, maincolor] (0,-7mm) -- (0.8,-7mm); \path (0,7mm);}
+```
+:::
+::: {.column width="46%"}
+```{r}
+#| label: UCB-std-tbl
+#| echo: false
+ucb_std_tbl(ucb_std, "Standardized", decimals = 3)
+```
+:::
+::::
+
+## Standardized Fourfold Displays
+
+Using the standardized table we can construct a **standardized fourfold display** for the `UCBAdmissions` data, summing over `Dept`:
+
+```{r}
+#| label: UCB-stand
+#| echo: FALSE
+#| fig-width: 3.4
+#| fig-height: 2.5
+#| out-width: 63%
+#| fig-align: center
+
+# Wider than tall so the counts (which "auto" puts outside the frame corners
+# for these data) have room left and right; height is what limits the fit above
+# the footer. base_size sets both the label and count text.
+# Saved (without the theme) so the next slide can reuse it at its own size.
+ucb_stand <- UCBAdmissions |>
+   as.data.frame() |>
+   ggplot(aes(x = Gender, y = Admit, weight = Freq)) +
+   geom_fourfold(labels = "both")
+
+ucb_stand +
+   theme_fourfold(base_size = 13) +
+   theme(plot.margin = margin(0, 4, 0, 4))
+```
+
+## Standardized Fourfold Displays
+
+:::: {.columns align=center}
+::: {.column width="45%"}
+
+- The direction of the association is now made clear by the area of the quarter-circles (in addition to the shading and direction line)
+- When $\theta = 1$ (no association), quadrants have equal area and form a perfect circle
+- When $\hat{\theta}$ is significantly different from $1$, intense shading is used (pictured here) and $95\%$ confidence rings of adjacent quadrants do not overlap
+
+:::
+::: {.column width="55%"}
+```{r}
+#| label: UCB-stand-notes
+#| echo: false
+#| fig-width: 2.8
+#| fig-height: 2.6
+#| out-width: 100%
+
+# Same display as the previous slide. Narrower device than there (the column
+# is only ~2.5in wide) so the text doesn't shrink much when scaled to fit.
+ucb_stand +
+   theme_fourfold(base_size = 12) +
+   theme(plot.margin = margin(0, 4, 0, 4))
+```
+:::
+::::
+
+## Stratified Fourfold Displays
+
+Remember that the `UCBAdmissions` data also contained a `Dept` variable. What happens when we stratify our fourfold displays of `Gender` $\times$ `Admit` by `Dept`? **Simpson's paradox**!
+
+```{r}
+#| label: UCB-strat
+#| echo: FALSE
+#| fig-width: 4.6
+#| fig-height: 2.4
+#| out-width: 100%
+
+# Full text width; the height left under the paragraph is the limit. base_size 6.5
+# is the largest that keeps the labels clear of the frames and lets "auto" put
+# the counts inside at this panel size (at 7 the labels touch the frames and
+# the counts move outside). Smaller strips and row gap give the panels more room.
+UCBAdmissions |>
+   as.data.frame() |>
+   ggplot(aes(x = Gender, y = Admit, weight = Freq)) +
+   geom_fourfold(labels = "both") +
+   theme_fourfold(base_size = 6.5) +
+   facet_wrap(~Dept, labeller = label_both) +
+   theme(plot.margin = margin(0, 0, 0, 0),
+         strip.text = element_text(size = rel(1.1), margin = margin(b = 1)),
+         panel.spacing.y = unit(0.3, "lines"))
+```
+
+## Stratified Fourfold Displays
+
+:::: {.columns align=center}
+
+::: {.column width="46%"}
+
+```{r}
+#| label: UCB-strat2
+#| echo: FALSE
+#| fig-width: 2.3
+#| fig-height: 3.2
+#| out-width: 100%
+
+# Same display as the previous slide, rearranged into two columns of panels so
+# it fits beside the text at about the same panel size (and the same text size)
+UCBAdmissions |>
+   as.data.frame() |>
+   ggplot(aes(x = Gender, y = Admit, weight = Freq)) +
+   geom_fourfold(labels = "both") +
+   theme_fourfold(base_size = 6.5) +
+   facet_wrap(~Dept, labeller = label_both, ncol = 2) +
+   theme(plot.margin = margin(0, 0, 0, 0),
+         strip.text = element_text(size = rel(1.1), margin = margin(b = 1)),
+         panel.spacing.y = unit(0.3, "lines"))
+```
+
+:::
+
+::: {.column width="54%"}
+
+```{=latex}
+\setlength{\parskip}{0.6em}
+```
+
+Whereas before it seemed that males had greater odds of admission than females, when stratifying by `Dept` we can see that the only department with a significant association is department `A`. 
+
+The association in department `A` is also in the reverse direction of the association in the pooled table!
+
+This reversal is known as **Simpson's paradox**: an association in the pooled data disappears or reverses within subgroups.
+
+:::
+
+::::
+
+## R Code: Setup
+
+To start, let's:
+
+1. Load the `ggfourfold` package.
+2. Convert the `UCBAdmissions` data into **frequency form**, saving the result as `ucb`.
+
+```{r}
+#| label: ff-setup
+
+library(ggfourfold)                    #1
+ucb <- as.data.frame(UCBAdmissions)    #2
+```
+
+## R Code: Creating the Display
+
+```{r}
+#| label: ff-create
+#| eval: false
+
+ggplot(ucb, aes(x = Gender, y = Admit, weight = Freq))
+```
+
+::::: {.columns align=center}
+:::: {.column width="45%"}
+
+\vspace{1em}
+
+To start, map aesthetics for:
+
+- `x` (left/right of the display),
+- `y` (top/bottom of the display), and
+- `weight` (data is now in frequency form)
+
+\vspace{1em}
+
+:::{.callout-note}
+Creating the fourfold display will reverse the $y$-axis so that the first level (e.g., `"Admitted"`) will be on top
+:::
+
+::::
+:::: {.column width="55%"}
+```{=latex}
+% Nudge the plot down so it sits level with the middle of the left column's
+% text + note (the columns are centred on their boxes, and the note makes the
+% left box run lower than its visible top)
+\vspace{6mm}
+```
+```{r}
+#| label: ff-create-plot
+#| echo: false
+#| fig-width: 2.8
+#| fig-height: 2.8
+#| out-width: 95%
+
+ggplot(ucb, aes(x = Gender, y = Admit, weight = Freq))
+```
+::::
+:::::
+
+## R Code: Adding the `geom` and `theme`
+
+```{r}
+#| label: ff-add
+#| eval: false
+
+ggplot(ucb, aes(x = Gender, y = Admit, weight = Freq)) +
+   geom_fourfold() +
+   theme_fourfold()
+```
+
+:::: {.columns align=center}
+::: {.column width="45%"}
+
+- Now, from the `ggfourfold` package, add both `geom_fourfold()` and `theme_fourfold()` to the plot
+   + It is not recommended to use different themes for fourfold displays
+   + `theme_fourfold()` has the same arguments as `ggmosaic2::theme_mosaic()`
+- A **standardized display** is created by default
+
+:::
+::: {.column width="55%"}
+```{r}
+#| label: ff-add-plot
+#| echo: false
+#| fig-width: 2.8
+#| fig-height: 2.8
+#| out-width: 95%
+#| dev-args: !expr list(bg = "transparent")
+
+# Transparent background (device + plot/panel backgrounds, which theme_fourfold()
+# fills white) so the long `ggmosaic2::theme_mosaic()` bullet can run under the
+# figure and stay visible
+ggplot(ucb, aes(x = Gender, y = Admit, weight = Freq)) +
+   geom_fourfold() +
+   theme_fourfold() +
+   theme(plot.background = element_blank(),
+         panel.background = element_blank())
+```
+:::
+::::
+
+## R Code: `labels = "both"`
+
+```{r}
+#| label: ff-lab
+#| eval: false
+
+ggplot(ucb, aes(x = Gender, y = Admit, weight = Freq)) +
+   geom_fourfold(labels = "both") + #<<< LOOK here!
+   theme_fourfold()
+```
+
+:::: {.columns align=center}
+::: {.column width="45%"}
+
+- Use `labels = "both"` in `geom_fourfold()` to have variable names appear alongside their levels (e.g., "Gender: Male")
+
+:::
+::: {.column width="55%"}
+```{r}
+#| label: ff-lab-plot
+#| echo: false
+#| fig-width: 2.8
+#| fig-height: 2.8
+#| out-width: 95%
+#| dev-args: !expr list(bg = "transparent")
+
+# Transparent background (device + plot/panel backgrounds, which theme_fourfold()
+# fills white) so the long `ggmosaic2::theme_mosaic()` bullet can run under the
+# figure and stay visible
+ggplot(ucb, aes(x = Gender, y = Admit, weight = Freq)) +
+   geom_fourfold(labels = "both") + #<<< LOOK here!
+   theme_fourfold() +
+   theme(plot.background = element_blank(),
+         panel.background = element_blank())
+```
+:::
+::::
+
+
+## R Code: Unstandardized Displays
+
+```{r}
+#| label: ff-unstand
+#| eval: false
+
+ggplot(ucb, aes(x = Gender, y = Admit, weight = Freq)) +
+   geom_fourfold(labels = "both", std = "ind.max") +
+   theme_fourfold()              #^^^ LOOK here ^^^
+```
+
+:::: {.columns align=center}
+::: {.column width="45%"}
+
+- Standardization is controlled by the `std` argument in `geom_fourfold()`
+- Set it to `"ind.max"` for an **unstandardized display**
+- We will return to standardized displays for the remainder of this workshop
+
+:::
+::: {.column width="55%"}
+```{r}
+#| label: ff-unstand-plot
+#| echo: false
+#| fig-width: 2.8
+#| fig-height: 2.8
+#| out-width: 95%
+#| dev-args: !expr list(bg = "transparent")
+
+# Transparent background (device + plot/panel backgrounds, which theme_fourfold()
+# fills white) so the long `ggmosaic2::theme_mosaic()` bullet can run under the
+# figure and stay visible
+ggplot(ucb, aes(x = Gender, y = Admit, weight = Freq)) +
+   geom_fourfold(labels = "both", std = "ind.max") +
+   theme_fourfold() +            #^^^ LOOK here ^^^
+   theme(plot.background = element_blank(),
+         panel.background = element_blank())
+```
+:::
+::::
+
+## R Code: Faceting
+
+```{r}
+#| label: ff-facet
+#| eval: false
+
+ggplot(ucb, aes(x = Gender, y = Admit, weight = Freq)) +
+   geom_fourfold(labels = "both") +
+   theme_fourfold() +
+   facet_wrap(~Dept) #<<< LOOK here!
+```
+
+```{r}
+#| label: ff-facet-plot
+#| echo: false
+#| fig-width: 4.6
+#| fig-height: 1.75
+#| out-width: 100%
+
+# Six panels across the full text width, kept short enough to fit between the code
+# and bullets. Only the facet strips matter here (the displays themselves were
+# covered on earlier slides), so the panel text is left small (base_size 4.5)
+# and the strips are set to a fixed, readable size.
+ggplot(ucb, aes(x = Gender, y = Admit, weight = Freq)) +
+   geom_fourfold(labels = "both") +
+   theme_fourfold(base_size = 4.5) +
+   theme(plot.margin = margin(0, 0, 0, 0),
+         strip.text = element_text(size = 10, margin = margin(b = 1)),
+         panel.spacing.y = unit(2, "pt")) +
+   facet_wrap(~Dept) #<<< LOOK here!
+```
+
+- `ggplot2::facet_wrap()` can be used to stratify the displays
+- Supply a formula of format `~stratifying_variable`
+
+## R Code: Faceting
+
+```{r}
+#| label: ff-facet-lab
+#| eval: false
+
+ggplot(ucb, aes(x = Gender, y = Admit, weight = Freq)) +
+   geom_fourfold(labels = "both") +
+   theme_fourfold() +
+   facet_wrap(~Dept, labeller = label_both) #<<< LOOK here!
+```
+
+```{r}
+#| label: ff-facet-lab-plot
+#| echo: false
+#| fig-width: 4.6
+#| fig-height: 1.75
+#| out-width: 100%
+
+# Six panels across the full text width, kept short enough to fit between the code
+# and bullets. Only the facet strips matter here (the displays themselves were
+# covered on earlier slides), so the panel text is left small (base_size 4.5)
+# and the strips are set to a fixed, readable size.
+ggplot(ucb, aes(x = Gender, y = Admit, weight = Freq)) +
+   geom_fourfold(labels = "both") +
+   theme_fourfold(base_size = 4.5) +
+   theme(plot.margin = margin(0, 0, 0, 0),
+         strip.text = element_text(size = 10, margin = margin(b = 1)),
+         panel.spacing.y = unit(2, "pt")) +
+   facet_wrap(~Dept, labeller = label_both) #<<< LOOK here!
+```
+
+- Variable names can be added to the facet labels by using `labeller = label_both` in `facet_wrap()`
+
+## R Code: Square Displays
+
+```{r}
+#| label: ff-square
+#| eval: false
+
+ggplot(ucb, aes(x = Gender, y = Admit, weight = Freq)) +
+   geom_fourfold(labels = "both", shape = "square") +
+   theme_fourfold()              #^^^ LOOK here ^^^
+```
+
+:::: {.columns align=center}
+::: {.column width="45%"}
+
+- Returning to the single panel (for illustration purposes), we can draw squares instead of quarter circles, retaining the exact same interpretation
+- This is done via `shape = "square"` in `geom_fourfold()`
+- Squares are a new addition and they may make differences in area easier to perceive
+
+:::
+::: {.column width="55%"}
+```{r}
+#| label: ff-square-plot
+#| echo: false
+#| fig-width: 2.8
+#| fig-height: 2.8
+#| out-width: 95%
+#| dev-args: !expr list(bg = "transparent")
+
+# Transparent background (device + plot/panel backgrounds, which theme_fourfold()
+# fills white) so the long `ggmosaic2::theme_mosaic()` bullet can run under the
+# figure and stay visible
+ggplot(ucb, aes(x = Gender, y = Admit, weight = Freq)) +
+   geom_fourfold(labels = "both", shape = "square") + #<<< LOOK here!
+   theme_fourfold() +
+   theme(plot.background = element_blank(),
+         panel.background = element_blank())
+```
+:::
+::::
+
 # Some Plots for Logistic Regression
+
+## Overview
+
+This section contains easy-to-make plots for logistic regression that were designed to both help quickly make sense of one's data and produce publication-ready figures.
+
+```{r}
+#| label: lg-overview
+#| echo: FALSE
+#| fig-width: 8
+#| fig-height: 4.17
+#| out-width: 100%
+
+# logist_plot() is styled for a large figure (theme_bw(base_size = 16)), so draw it
+# at 8in wide and let it scale down to the text width (~0.58x): text and line
+# widths shrink together and keep the package's proportions (~9pt text on the
+# slide). Same 4.6 x 2.4 shape as the space left under the paragraph.
+# Capitalize the sex levels ("female" -> "Female") so the legend reads nicely;
+# factor() keeps the level order, so group.colors still match up.
+tp <- Titanicp |>
+   tidyr::drop_na() |>
+   dplyr::mutate(sex = factor(sex, levels = c("female", "male"),
+                              labels = c("Female", "Male")))
+
+logist_plot(
+   survived ~ age, 
+   data = tp, 
+   group = "sex",
+   marginal = "density",
+   marginal.args = list(alpha = 0.35, linewidth = 0.6),
+   group.colors = c("#7E3F8F", "#1B9E9E")  # Female = plum, Male = teal
+) +
+   labs(
+      x = "Age", 
+      y = "Pr(Survived)", 
+      color = "Sex", 
+      fill = "Sex",
+      title = "Survival on the Titanic by Age and Sex"
+   ) +  
+   theme(
+      plot.title = element_text(hjust=.5),
+      # Tick and legend labels at the same size as the axis and legend titles
+      # (theme_bw() draws them at 80%)
+      axis.text = element_text(size = rel(1)),
+      legend.text = element_text(size = rel(1))
+   )
+```
+
+## Brief Review of Logistic Regression
+
+- For when you want to model a **binary outcome** (e.g., Yes/No or Survived/Died)
+- Models the $\ln(\mathrm{odds})$ ("log-odds") of the outcome as a weighted sum of the predictors
+- Can be interpreted on the probability scale for easier comprehension
+   + E.g., Probability of survival at a given age as opposed to the log-odds of survival at a given age
+   
+## What I Will Cover, Where to Look for More
+
+- The plots shown here contain a single continuous predictor, optionally grouped by one or more categorical predictors
+- One continuous predictor with multiple (categorical) grouping variables can be investigated through separate plots, combined via the `patchwork` package
+   + This will be covered!
+- In the case where all predictors are categorical, use a **doubledecker plot** (outside scope; see `vcd::doubledecker()` and `ggmosaic2::ddecker()`)
+- For multiple continuous predictors, **effect plots** are needed (outside scope; see the `ggeffects` and `effects` packages)
+
+## The `vcdExtra::Titanicp` Data: Loading
+
+The `Titanicp` data contains information on passengers who were aboard the Titanic. To load the data, run:
+
+```{r}
+#| label: load-tp
+
+data("Titanicp", package = "vcdExtra")
+```
+
+For simplicity, let's remove any missing values, saving our result as `tp`:
+
+```{r}
+#| label: drop-tp
+
+tp <- tidyr::drop_na(Titanicp)
+```
+
+## The `vcdExtra::Titanicp` Data: Inspecting
+
+Let's inspect the data:
+
+```{r}
+#| label: inspect-tp
+
+head(tp)
+```
+
+## The `vcdExtra::Titanicp` Data: Variables
+
+**Variables we will use today:**
+
+- `pclass` is passenger class, with levels `1st`, `2nd`, and `3rd`
+- `survived` is whether the passenger survived, with levels `died` and `survived`
+- `sex` is passenger sex, with levels `female` and `male`
+- `age` is the passenger's age in years
+
+**Other variables:**
+
+- `sibsp` is the number of siblings or spouses aboard
+- `parch` is the number of parents or children aboard
+
+## Exploring with `vcdExtra::logist_plot()`
+
+To start, let's use `vcdExtra::logist_plot()` to get a sense of survival by passenger age (the only continuous variable in `Titanicp`). We just need to give it a formula and our data:
+
+<!-- logist_plot() is styled for a large figure (theme_bw(base_size = 16)), so the
+     plot is drawn 8in wide and scaled down to the text width: text and line widths
+     shrink together (as on the Overview slide). Height is what's left under the code.
+     (Comment kept outside the chunk because the chunk's code is shown on the slide.) -->
+```{r}
+#| label: surv-age
+#| fig-width: 8
+#| fig-height: 3.8
+#| out-width: 100%
+
+logist_plot(survived ~ age, data = tp)
+```
+
+## Exploring with `vcdExtra::logist_plot()`
+
+:::: {.columns align=center}
+::: {.column width="45%"}
+
+- This plot shows both the probability of survival by age, but also the distribution of `age` within both `survived` categories
+- Placing this information in one figure provides insight as to why there is more uncertainty at a given location
+   + E.g., the shaded region around the curve is wider at extreme ages due to there being fewer passengers (creates more uncertainty)
+
+:::
+::: {.column width="55%"}
+```{r}
+#| label: surv-age2
+#| fig-width: 4.4
+#| fig-height: 4.3
+#| out-width: 100%
+#| echo: FALSE
+
+# Same plot as the previous slide, about square so the curve's slope and the
+# histograms aren't flattened. Drawn 4.4in wide and scaled to the ~2.5in column,
+# so logist_plot()'s base_size 16 comes out around 9pt.
+logist_plot(survived ~ age, data = tp)
+```
+:::
+::::
+
+## Options in `vcdExtra::logist_plot()`
+
+```{r}
+#| label: lg-opts
+#| eval: false
+
+logist_plot(survived ~ age, data = tp, marginal = "density")
+```
+
+```{=latex}
+% A little space between the code and the plot (the plot is the taller column,
+% so it sets the top of the columns block)
+\vspace{0.6em}
+```
+
+:::: {.columns align=center}
+::: {.column width="45%"}
+
+- We can switch the histograms (`"hist"`) to density curves (`"density"`) or jittered points (`"points"`; not shown here) through the `marginal` argument
+- Density curves are best when you want to use a grouping variable (and we are going to), so we will use those
+
+:::
+::: {.column width="55%"}
+```{r}
+#| label: lg-opts-plot
+#| echo: false
+#| fig-width: 4.4
+#| fig-height: 4.1
+#| out-width: 100%
+
+# About square and drawn 4.4in wide for the ~2.5in column, as on the previous
+# slide (logist_plot()'s base_size 16 comes out around 9pt)
+logist_plot(survived ~ age, data = tp, marginal = "density")
+```
+:::
+::::
+
+## Grouping with `vcdExtra::logist_plot()`
+
+```{=latex}
+\smallcode
+```
+
+```{r}
+#| label: lg-group
+#| eval: false
+
+logist_plot(survived ~ age, data = tp, 
+            marginal = "density", group = "sex") #<<< LOOK here!
+```
+
+```{=latex}
+% A little space between the code and the plot (the plot is the taller column,
+% so it sets the top of the columns block)
+\vspace{0.6em}
+```
+
+:::: {.columns align=center}
+::: {.column width="38%"}
+
+- To add a grouping variable, we can use the `group` argument and supply our variable in quotations
+- Let's use the `sex` variable
+- There seems to be some credence to "Women and children first!"
+   + Note the oddity in the female curve increasing with age
+
+:::
+::: {.column width="62%"}
+```{r}
+#| label: lg-group-plot
+#| echo: false
+#| fig-width: 5.4
+#| fig-height: 3.9
+#| out-width: 100%
+
+# Wider column and device than the previous slide's plot to leave room for the
+# legend while keeping the plot panel about square (text still around 9pt)
+logist_plot(survived ~ age, data = tp,
+            marginal = "density", group = "sex")
+```
+:::
+::::
+
+## Group Colours and `ggplot2::labs()`
+
+```{=latex}
+\smallcode
+```
+
+```{r}
+#| label: lg-colours
+#| eval: false
+
+logist_plot(survived ~ age, data = tp, 
+   marginal = "density", group = "sex",
+   group.colors = c("#7E3F8F", "#1B9E9E")) + #<<< LOOK here and below!
+   labs(x = "Age", y = "Pr(Survived)", color = "Sex", fill = "Sex")
+```
+
+```{=latex}
+% A little space between the code and the plot (the plot is the taller column,
+% so it sets the top of the columns block)
+\vspace{0.6em}
+```
+
+:::: {.columns align=center}
+::: {.column width="38%"}
+
+- Among other options, we can change the group colours using the `group.colors` argument
+- Because `logist_plot()` has `ggplot2` 'under the hood', we can also add/modify labels using `ggplot2::labs()`, as before
+
+:::
+::: {.column width="62%"}
+```{r}
+#| label: lg-colours-plot
+#| echo: false
+#| fig-width: 5.4
+#| fig-height: 3.9
+#| out-width: 100%
+
+# Same as the code shown above (Female = plum, Male = teal); sized as on the
+# Grouping slide so the plot panel stays about square with the legend
+logist_plot(survived ~ age, data = tp,
+            marginal = "density", group = "sex",
+            group.colors = c("#7E3F8F", "#1B9E9E")) +
+   labs(x = "Age", y = "Pr(Survived)", color = "Sex", fill = "Sex")
+```
+:::
+::::
+
+## Using `patchwork` to Add Another Variable
+
+The `patchwork` package can be used to combine multiple figures that are `ggplot2`-based. Since `logist_plot()` has `ggplot2` 'under the hood', we can:
+
+1. Create a `logist_plot` for each level of the additional variable
+2. Combine the three plots into a single figure via `patchwork`
+
+For this example, our additional variable will be `pclass` (passenger class, levels `1st`, `2nd`, and `3rd`).
+
+## Using `patchwork` to Add Another Variable
+
+```{=latex}
+\smallcode
+```
+
+1. Create a `logist_plot` for each level of the additional variable
+
+For this, we will use `dplyr::filter()` so that the plot for first class only uses data from passengers in first class. The same idea for second and third class.
+
+Below shows the code for just the first plot, which is the exact same code as shown on a previous slide, except for (a) the `data` argument has a `filter()` call, and (b) there is a plot title specified in `labs()`:
+
+```{r}
+#| label: first-grp
+
+first <- logist_plot(survived ~ age, marginal = "density", group = "sex",
+                     group.colors = c("#7E3F8F", "#1B9E9E"),
+                     data = dplyr::filter(tp, pclass == "1st")) + #<<<
+   labs(x = "Age", y = "Pr(Survived)", color = "Sex", fill = "Sex", 
+        title = "1st Class") #<<<
+```
+
+## Using `patchwork` to Add Another Variable
+
+```{=latex}
+\tinycode
+```
+
+1. Create a `logist_plot` for each level of the additional variable
+
+The below is the same code repeated three times, changing just the level of `pclass` (i.e., `1st`, `2nd`, `3rd`):
+
+```{r}
+#| label: create-grp
+
+first <- logist_plot(survived ~ age, marginal = "density", group = "sex",
+                     group.colors = c("#7E3F8F", "#1B9E9E"),
+                     data = dplyr::filter(tp, pclass == "1st")) + #<<< LOOK here!
+   labs(x = "Age", y = "Pr(Survived)", color = "Sex", fill = "Sex", 
+        title = "1st Class") #<<< LOOK here!
+
+second <- logist_plot(survived ~ age, marginal = "density", group = "sex",
+                      group.colors = c("#7E3F8F", "#1B9E9E"),
+                      data = dplyr::filter(tp, pclass == "2nd")) + #<<< LOOK here!
+   labs(x = "Age", y = "Pr(Survived)", color = "Sex", fill = "Sex", 
+        title = "2nd Class") #<<< LOOK here!
+
+third <- logist_plot(survived ~ age, marginal = "density", group = "sex",
+                     group.colors = c("#7E3F8F", "#1B9E9E"),
+                     data = dplyr::filter(tp, pclass == "3rd")) + #<<< LOOK here!
+   labs(x = "Age", y = "Pr(Survived)", color = "Sex", fill = "Sex",
+        title = "3rd Class") #<<< LOOK here!
+```
+
+## Using `patchwork` to Add Another Variable
+
+2. Combine the three plots into a single figure via `patchwork`
+
+<!-- Three logist_plot()s side by side: drawn 10in wide and scaled to the text
+     width, so text and lines shrink together (~7.5pt text). Height (4.6in) fills the space under the code;
+     the three legends and y-titles
+     still take room, which is what the next slide fixes. -->
+```{r}
+#| label: combine-grp
+#| fig-width: 10
+#| fig-height: 4.6
+#| out-width: 100%
+
+library(patchwork)
+
+first | second | third
+```
+
+## Using `patchwork` to Add Another Variable
+
+```{=latex}
+\smallcode
+```
+
+2. Combine the three plots into a single figure via `patchwork`
+
+<!-- As on the previous slide, but shorter so the paragraph below fits -->
+```{r}
+#| label: combine-grp2
+#| fig-width: 9
+#| fig-height: 3
+#| out-width: 100%
+
+(first | second | third) + 
+   plot_layout(guides = "collect", axes = "collect")
+```
+
+**Simpson's paradox** again! $\Pr(\mathrm{Survival})$ stays relatively homogeneous across `age` for females in `1st` class, but decreases with `age` for females in `2nd` and `3rd` class; the opposite of what we saw when `pclass` was ignored!
 
 # Closing Remarks
 

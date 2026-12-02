@@ -7,13 +7,16 @@ library(magick)
 
 dpi <- 300
 
-# logist_density for Donner data grouped by age
+# logist_density for Titanicp data grouped by pclass
+tp <- Titanicp |> tidyr::drop_na()
+
 lgp <- logist_plot(
    survived ~ age, 
-   data = Donner, 
+   data = tp, 
    group = "sex",
    marginal = "density",
-   marginal.args = list(alpha = 0.35, linewidth = 0.6)
+   marginal.args = list(alpha = 0.35, linewidth = 0.6),
+   group.colors = c("#7E3F8F", "#1B9E9E")  # Female = plum, Male = teal
 ) +
    labs(
       x = "Age", 

@@ -1094,7 +1094,6 @@ ggplot(hec, aes(x = product(Eye, Hair),
 :::
 ::::
 
-
 ## Faceting
 
 ```{=latex}
@@ -2928,6 +2927,8 @@ Let's inspect the data:
 
 head(tp)
 ```
+
+Since there is one row per observation, this data is in **case form**.
 
 ## The `vcdExtra::Titanicp` Data: Variables
 

@@ -1,4 +1,4 @@
-# Visualizing Categorical Data in R <img src="images/logo.png" align="right" width="200px" /><br><sub>A QMWS Workshop</sub>
+# Visualizing Categorical Data in R <img src="images/logo.png" align="right" width="200px" /><br><sub>A <a href="https://qm.info.yorku.ca/qmws/">QMWS</a> Workshop</sub>
 
 **Gavin Klorfine** ([@gklorfine](https://github.com/gklorfine))<br>
 Graduate&nbsp;Student · Department&nbsp;of&nbsp;Psychology · York&nbsp;University<br>

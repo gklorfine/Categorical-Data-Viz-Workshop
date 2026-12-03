@@ -6,6 +6,8 @@ Graduate&nbsp;Student · Department&nbsp;of&nbsp;Psychology · York&nbsp;Univers
 
 [![Slides (PDF)](https://img.shields.io/badge/Slides-PDF-102957?style=for-the-badge&labelColor=102957&color=1746AB)](slides.pdf) &nbsp; [![Assignment (PDF)](https://img.shields.io/badge/Assignment-PDF-102957?style=for-the-badge&labelColor=102957&color=1746AB)](assignment.pdf)
 
+**Current Session:** Winter 2027 · Dates TBA · Online (Zoom)
+
 You were likely taught plenty of ways to visualize data with continuous variables as the focus: boxplots, histograms, scatter plots, etc. So what do you do when the variables of focus are categorical?
 
 This workshop provides the answer, beginning with spine plots and mosaic displays, which draw tiles with area proportional to cell frequencies. Shading each tile by its residual then reveals which cells drive the association. With three or more variables, the same shading helps show which variables are associated ("cleaning the mosaic"). Next, we use fourfold displays to visualize sample odds ratios in 2 × 2 tables, seeing how patterns change, or even reverse, across subgroups. Finally, we cover some easy-to-make, insightful plots for logistic regression.

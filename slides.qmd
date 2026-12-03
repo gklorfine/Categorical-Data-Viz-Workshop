@@ -229,7 +229,7 @@ To convert from table -> case form:
 #| eval: false
 
 vcdExtra::expand.dft(HairEyeColor) |>  # Convert
-   dplyr::slice_sample(n = 5)  # Display 5 rows at random
+   head()
 ```
 
 ```{=latex}
@@ -240,7 +240,8 @@ vcdExtra::expand.dft(HairEyeColor) |>  # Convert
 #| label: table-to-case-out
 #| echo: false
 vcdExtra::expand.dft(HairEyeColor) |>  # Convert
-   dplyr::slice_sample(n = 5)     # Display 5 rows at random
+   head()
+   #dplyr::slice_sample(n = 5)     # Display 5 rows at random
 ```
 
 ```{=latex}

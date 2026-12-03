@@ -1,8 +1,20 @@
 # Visualizing Categorical Data in R <img src="images/logo.png" align="right" width="200px" /><br><sub>A QMWS Workshop</sub>
 
-***WORK IN PROGRESS***
+**Gavin Klorfine** ([@gklorfine](https://github.com/gklorfine))<br>
+Graduate Student<br>
+Department of Psychology<br>
+York University<br>
+[gklorfin@yorku.ca](mailto:gklorfin@yorku.ca)
 
-[Slides here](./slides.pdf)
+[![Slides (PDF)](https://img.shields.io/badge/Slides-PDF-102957?style=for-the-badge&labelColor=102957&color=1746AB)](slides.pdf) &nbsp; [![Assignment (PDF)](https://img.shields.io/badge/Assignment-PDF-102957?style=for-the-badge&labelColor=102957&color=1746AB)](assignment.pdf)
+
+You were likely taught plenty of ways to visualize data with continuous variables as the focus: boxplots, histograms, scatter plots, etc. So what do you do when the variables of focus are categorical?
+
+This workshop provides the answer, beginning with spine plots and mosaic displays, which draw tiles with area proportional to cell frequencies. Shading each tile by its residual then reveals which cells drive the association. With three or more variables, the same shading helps show which variables are associated ("cleaning the mosaic"). Next, we use fourfold displays to visualize sample odds ratios in 2 × 2 tables, seeing how patterns change, or even reverse, across subgroups. Finally, we cover some easy-to-make, insightful plots for logistic regression.
+
+Plots will be made in R using the ggplot2, ggmosaic2, ggfourfold, and vcdExtra packages. The latter three are co-authored by the instructor. Though from separate packages, each plot is based on ggplot2, making all figures easy to customize and drop into a paper.
+
+Participants should have basic R skills (e.g., installing and loading packages, working with data frames, formula notation), be familiar with the chi-square test of independence, and know how to calculate odds. Experience with ggplot2, loglinear models, odds ratios, and logistic regression is helpful but not required; brief reviews are included.
 
 ## Resources
 

@@ -1,8 +1,8 @@
 # Visualizing Categorical Data in R <img src="images/logo.png" align="right" width="200px" /><br><sub>A QMWS Workshop</sub>
 
 **Gavin Klorfine** ([@gklorfine](https://github.com/gklorfine))<br>
-<sub>Graduate&nbsp;Student · Department&nbsp;of&nbsp;Psychology · York&nbsp;University</sub><br>
-<sub>[gklorfin@yorku.ca](mailto:gklorfin@yorku.ca) · [gavinklorfine.com](https://gavinklorfine.com)</sub>
+Graduate&nbsp;Student · Department&nbsp;of&nbsp;Psychology · York&nbsp;University<br>
+[gklorfin@yorku.ca](mailto:gklorfin@yorku.ca) · [gavinklorfine.com](https://gavinklorfine.com)
 
 [![Slides (PDF)](https://img.shields.io/badge/Slides-PDF-102957?style=for-the-badge&labelColor=102957&color=1746AB)](slides.pdf) &nbsp; [![Assignment (PDF)](https://img.shields.io/badge/Assignment-PDF-102957?style=for-the-badge&labelColor=102957&color=1746AB)](assignment.pdf)
 

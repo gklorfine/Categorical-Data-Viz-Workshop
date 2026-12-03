@@ -44,7 +44,7 @@ hec_mos <- HairEyeColor |>
 ff <- UCBAdmissions |>
    as.data.frame() |>
    ggplot(aes(x = Gender, y = Admit, weight = Freq)) +
-   geom_fourfold() +
+   geom_fourfold(labels = "both") +
    # geom_fourfold draws labels at 5/6 of base_size on small panels,
    # so 11 * 6/5 gives 11 pt text to match the other panels
    theme_fourfold(base_size = 11 * 6/5)

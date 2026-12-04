@@ -3,6 +3,7 @@ title: "Visualizing Categorical Data in R"
 author: "Gavin Klorfine"  # PDF metadata + footer; the title page block is set in header-includes
 date: "2099-12-31" # TODO: replace with workshop date
 date-format: long
+classoption: handout
 execute:
     echo: TRUE
     include: TRUE
@@ -38,6 +39,10 @@ header-includes:
    # Cell shading in tables (the code-styled column on the Formula Notation slide)
    - \usepackage{colortbl}
    - \usepackage{tikz}
+   # Focus transitions: put \focusfade at the start of a slide's overlays and anything
+   # not on the current click is drawn faded instead of hidden. The number is how
+   # opaque faded text is (0 = invisible, 100 = solid). Lasts until the end of the slide.
+   - \newcommand{\focusfade}{\setbeamercovered{transparent=50}}
    # Table of contents (sections only) with a custom gap between entries; beamer's default is 1.5em.
    # Usage: \compacttoc{0.7em}
    - '\makeatletter\newcommand{\compacttoc}[1]{\begingroup\patchcmd{\beamer@sectionintoc}{\vskip1.5em}{\vskip#1}{}{}\tableofcontents[hideallsubsections]\endgroup}\makeatother'
@@ -530,7 +535,7 @@ ggplot(hec, aes(x = Hair, weight = Freq, fill = Eye)) +
 #| eval: false
 
 ggplot(hec, aes(x = Hair, weight = Freq, fill = Eye)) +
-   geom_bar(position = "dodge") +   # LOOK here!
+   geom_bar(position = "dodge") +   #<<< LOOK here!
    scale_fill_discrete(palette = our_colours)
 ```
 
@@ -637,11 +642,19 @@ ggplot(hec, aes(x = Hair, weight = Freq, fill = Eye)) +
 :::: {.columns align=center}
 ::: {.column width="45%"}
 
-- Bar graphs use rectangles of differing height
-- The heights depend on a single variable
-- Grouping was one way of adding another variable into the mix
-- This is not the most ideal, as comparisons are harder than needed
-   + E.g., among those with blue eyes, are there more people with brown hair than blonde?
+```{=latex}
+% Build-up: bullets appear one per click. Raw LaTeX (not {.incremental}) so the
+% sub-bullet arrives with its parent: [<.->] means "from the parent's click on".
+\begin{itemize}[<+->]
+\item Bar graphs use rectangles of differing height
+\item The heights depend on a single variable
+\item Grouping was one way of adding another variable into the mix
+\item This is not the most ideal, as comparisons are harder than needed
+  \begin{itemize}[<.->]
+  \item E.g., among those with blue eyes, are there more people with brown hair than blonde?
+  \end{itemize}
+\end{itemize}
+```
 
 :::
 ::: {.column width="55%"}
@@ -1773,10 +1786,16 @@ save_fixed(hec_mos, mos_in, "images/hec-mosaic.pdf", extra_w = 0.17)
 
 Splits are made in alternating directions:
 
-- Looking back, we started with a vertically-oriented bar 
-- We then sliced it horizontally to get the stacked-bar-like spine-plot
-- For a third variable (e.g., `Sex`), we then sliced each tile vertically
-- For a fourth variable, we would slice each tile horizontally, and so on
+```{=latex}
+% Build-up: the intro line alone first, then one bullet per click.
+% <2-> means "from click 2 on".
+\begin{itemize}
+\item<2-> Looking back, we started with a vertically-oriented bar
+\item<3-> We then sliced it horizontally to get the stacked-bar-like spine-plot
+\item<4-> For a third variable (e.g., \texttt{Sex}), we then sliced each tile vertically
+\item<5-> For a fourth variable, we would slice each tile horizontally, and so on
+\end{itemize}
+```
 
 ## Adding Variables
 
@@ -1824,21 +1843,41 @@ ggplot(hec, aes(x = product(Sex, Eye, Hair), weight = Freq)) +
 
 ## Loglinear Basics
 
+<!-- Focus: one thing solid per click, everything else faded. Click 1: first
+paragraph; click 2: second paragraph; clicks 3-5: one model each, with the
+"Briefly..." lead-in solid for all three. -->
+\focusfade
+\onslide<1>
+
 A $\chi^2$ test for independence compares two variables. In the case where there are more than two, we need to move to the more general loglinear models, as there are more ways that the variables may be associated with one another.
+
+\onslide<2>
 
 In-depth knowledge of these models is far-from-necessary to understand how to address the questions of interest using mosaics.
 
+\onslide<3->
+
 Briefly, `Hair` ($\mathrm{H}$), `Eye` ($\mathrm{E}$) and `Sex` ($\mathrm{S}$) are categorical variables, where:
 
-- $[\mathrm{H}][\mathrm{E}][\mathrm{S}]$ restricts the model to one where each variable is independent of one another
-- $[\mathrm{HE}][\mathrm{S}]$ allows $\mathrm{H}$ and $\mathrm{E}$ to be associated with one another, but not with $\mathrm{S}$
-- $[\mathrm{HE}][\mathrm{HS}]$ allows $\mathrm{H}$ and $\mathrm{E}$ to be associated with one another, and $\mathrm{H}$ and $\mathrm{S}$ to be associated as well, but $\mathrm{E}$ and $\mathrm{S}$ cannot be associated after *conditioning* on $\mathrm{H}$ (i.e., $\mathrm{E}$ can only be related to $\mathrm{S}$ through $\mathrm{H}$)
+```{=latex}
+\begin{itemize}
+\item<3> $[\mathrm{H}][\mathrm{E}][\mathrm{S}]$ restricts the model to one where each variable is independent of one another
+\item<4> $[\mathrm{HE}][\mathrm{S}]$ allows $\mathrm{H}$ and $\mathrm{E}$ to be associated with one another, but not with $\mathrm{S}$
+\item<5> $[\mathrm{HE}][\mathrm{HS}]$ allows $\mathrm{H}$ and $\mathrm{E}$ to be associated with one another, and $\mathrm{H}$ and $\mathrm{S}$ to be associated as well, but $\mathrm{E}$ and $\mathrm{S}$ cannot be associated after \emph{conditioning} on $\mathrm{H}$ (i.e., $\mathrm{E}$ can only be related to $\mathrm{S}$ through $\mathrm{H}$)
+\end{itemize}
+```
 
 ## Loglinear Basics
 
-- $[\mathrm{HE}][\mathrm{HS}][\mathrm{ES}]$ indicates that all three variables have pairwise associations, but these associations do not differ across the excluded variable 
-- $[\mathrm{HES}]$ indicates that there is a three-way association among variables. The **saturated model**, where all $r_{ij} = 0$
-- Etc.
+```{=latex}
+% Focus, continuing the previous slide. "Etc." shares the [HES] click.
+\focusfade
+\begin{itemize}
+\item<1> $[\mathrm{HE}][\mathrm{HS}][\mathrm{ES}]$ indicates that all three variables have pairwise associations, but these associations do not differ across the excluded variable
+\item<2> $[\mathrm{HES}]$ indicates that there is a three-way association among variables. The \textbf{saturated model}, where all $r_{ij} = 0$
+\item<2> Etc.
+\end{itemize}
+```
 
 ## Formula Notation
 
@@ -1867,9 +1906,19 @@ $[\mathrm{HES}]$ & \code{\SpecialCharTok{\textasciitilde{}}\NormalTok{\ Hair}\Sp
 
 The process of fitting a loglinear model (figuring out which variables are associated) can be thought of as "cleaning the mosaic" (Friendly & Meyer, 2016, p. 186).
 
-- Independence will always have the most shading as you are assuming the variables have nothing to do with each other
-   + You can easily be wrong, leading to larger magnitude residuals and more intense shading
-- The saturated model (e.g., $[\mathrm{HES}]$ for the `HairEyeColor` data) allows all associations, meaning you are never wrong, and all residuals are zero
+```{=latex}
+% Build-up: the paragraph alone first, then one bullet per click (the
+% sub-bullet with its parent), then the goal. <2-> means "from click 2 on".
+\begin{itemize}
+\item<2-> Independence will always have the most shading as you are assuming the variables have nothing to do with each other
+  \begin{itemize}
+  \item<2-> You can easily be wrong, leading to larger magnitude residuals and more intense shading
+  \end{itemize}
+\item<3-> The saturated model (e.g., $[\mathrm{HES}]$ for the \texttt{HairEyeColor} data) allows all associations, meaning you are never wrong, and all residuals are zero
+\end{itemize}
+```
+
+\onslide<4->
 
 **The goal:** Find the simplest model (i.e., the one allowing the fewest number of associations) with the least amount of shading. Then use this to help explain your data.
 
@@ -2210,9 +2259,15 @@ as.data.frame.matrix(ucb_marg) |>
 
 Here, $\hat{\theta}$ would describe the multiplicative change in the odds of being admitted given one is male vs. if one is female.
 
+<!-- Build-up: one step of the calculation per click, then the conclusion -->
+::: {.incremental}
 - For males, the odds of admission are $1198/1493 = 0.802$
 - For females, the odds of admission are $557/1278 = 0.436$
 - Therefore, $\hat{\theta} = 0.802/0.436 = 1.84$
+:::
+
+<!-- The onslide line, not ". . .", because a pause right after an incremental list adds an empty click -->
+\onslide<+->
 
 In this sample, males had 1.84 times the odds of being admitted compared to females.
 
@@ -2256,9 +2311,15 @@ ucb_unstand +
 :::: {.columns align=center}
 ::: {.column width="45%"}
 
-- Like a pie chart, but instead of holding area fixed and varying angles, we do the opposite: we *hold angles fixed* and *vary area*
-- Variable levels written on the edges of the display
-- Corresponding cells have their counts either inside or outside (pictured here) the relevant outer corner
+```{=latex}
+% Focus: one bullet solid per click, the others faded
+\focusfade
+\begin{itemize}[<+>]
+\item Like a pie chart, but instead of holding area fixed and varying angles, we do the opposite: we \emph{hold angles fixed} and \emph{vary area}
+\item Variable levels written on the edges of the display
+\item Corresponding cells have their counts either inside or outside (pictured here) the relevant outer corner
+\end{itemize}
+```
 
 :::
 ::: {.column width="55%"}
@@ -2283,10 +2344,19 @@ ucb_unstand +
 :::: {.columns align=center}
 ::: {.column width="45%"}
 
-- In an **unstandardized** display, the area of each quarter circle is drawn proportional to the sample size of the corresponding cell
-- \textcolor[HTML]{000080}{Blue shading} and a white line mark the direction of association, which will become clearer with standardization
-   + \textcolor[HTML]{B30000}{Red shading} marks the opposite direction
-- There are also confidence rings, which have no meaning in unstandardized displays
+```{=latex}
+% Focus: one bullet solid per click, the others faded. [<.>] keeps the
+% sub-bullet on its parent's click.
+\focusfade
+\begin{itemize}[<+>]
+\item In an \textbf{unstandardized} display, the area of each quarter circle is drawn proportional to the sample size of the corresponding cell
+\item \textcolor[HTML]{000080}{Blue shading} and a white line mark the direction of association, which will become clearer with standardization
+  \begin{itemize}[<.>]
+  \item \textcolor[HTML]{B30000}{Red shading} marks the opposite direction
+  \end{itemize}
+\item There are also confidence rings, which have no meaning in unstandardized displays
+\end{itemize}
+```
 
 :::
 ::: {.column width="55%"}
@@ -2312,9 +2382,12 @@ ucb_unstand +
 :::: {.columns align=center}
 ::: {.column width="45%"}
 
+<!-- Build-up: bullets appear one per click -->
+::: {.incremental}
 - In this unstandardized display, it is unclear that (in this sample) men have $1.84$ times the odds of admission when compared to females
 - Sample size differences have masked the association
 - Standardization will remove the mask!
+:::
 
 :::
 ::: {.column width="55%"}
@@ -2457,9 +2530,15 @@ ucb_stand +
 :::: {.columns align=center}
 ::: {.column width="45%"}
 
-- The direction of the association is now made clear by the area of the quarter-circles (in addition to the shading and direction line)
-- When $\theta = 1$ (no association), quadrants have equal area and form a perfect circle
-- When $\hat{\theta}$ is significantly different from $1$, intense shading is used (pictured here) and $95\%$ confidence rings of adjacent quadrants do not overlap
+```{=latex}
+% Focus: one bullet solid per click, the others faded
+\focusfade
+\begin{itemize}[<+>]
+\item The direction of the association is now made clear by the area of the quarter-circles (in addition to the shading and direction line)
+\item When $\theta = 1$ (no association), quadrants have equal area and form a perfect circle
+\item When $\hat{\theta}$ is significantly different from $1$, intense shading is used (pictured here) and $95\%$ confidence rings of adjacent quadrants do not overlap
+\end{itemize}
+```
 
 :::
 ::: {.column width="55%"}
@@ -2796,7 +2875,8 @@ ggplot(ucb, aes(x = Gender, y = Admit, weight = Freq)) +
    facet_wrap(~Dept, labeller = label_both) #<<< LOOK here!
 ```
 
-- Variable names can be added to the facet labels by using `labeller = label_both` in `facet_wrap()`
+- Variable names can be added to the facet labels by using \
+`labeller = label_both` in `facet_wrap()`
 
 ## R Code: Square Displays
 
@@ -2895,11 +2975,20 @@ logist_plot(
    
 ## What I Will Cover, Where to Look for More
 
-- The plots shown here contain a single continuous predictor, optionally grouped by one or more categorical predictors
-- One continuous predictor with multiple (categorical) grouping variables can be investigated through separate plots, combined via the `patchwork` package
-   + This will be covered!
-- In the case where all predictors are categorical, use a **doubledecker plot** (outside scope; see `vcd::doubledecker()` and `ggmosaic2::ddecker()`)
-- For multiple continuous predictors, **effect plots** are needed (outside scope; see the `ggeffects` and `effects` packages)
+```{=latex}
+% Focus in three clicks: bullet 1, bullet 2 (with its sub-bullet), then both
+% "outside scope" bullets together. The <n> on each item is its click.
+\focusfade
+\begin{itemize}
+\item<1> The plots shown here contain a single continuous predictor, optionally grouped by one or more categorical predictors
+\item<2> One continuous predictor with multiple (categorical) grouping variables can be investigated through separate plots, combined via the \texttt{patchwork} package
+  \begin{itemize}
+  \item<2> This will be covered!
+  \end{itemize}
+\item<3> In the case where all predictors are categorical, use a \textbf{doubledecker plot} (outside scope; see \texttt{vcd::doubledecker()} and \texttt{ggmosaic2::ddecker()})
+\item<3> For multiple continuous predictors, \textbf{effect plots} are needed (outside scope; see the \texttt{ggeffects} and \texttt{effects} packages)
+\end{itemize}
+```
 
 ## The `vcdExtra::Titanicp` Data: Loading
 

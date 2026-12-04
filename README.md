@@ -14,7 +14,7 @@ This workshop provides the answer, beginning with spine plots and mosaic display
 
 Plots will be made in R using the ggplot2, ggmosaic2, ggfourfold, and vcdExtra packages. The latter three are co-authored by the instructor. Though from separate packages, each plot is based on ggplot2, making all figures easy to customize and drop into a paper.
 
-Participants should have basic R skills (e.g., installing and loading packages, working with data frames, formula notation), be familiar with the chi-square test of independence, and know how to calculate odds. Experience with ggplot2, loglinear models, odds ratios, and logistic regression is helpful but not required; brief reviews are included.
+Participants should have basic R skills (e.g., installing and loading packages, working with data frames, formula notation) and be familiar with the chi-square test of independence. Experience with ggplot2, loglinear models, odds ratios, and logistic regression is helpful but not required; brief reviews are included.
 
 ## Resources
 
